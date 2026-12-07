@@ -53,6 +53,11 @@ Happy Data Vaulting! :smile:
 
 - The string-hash Ghost Record warning is clearer (`STRING` is still the default; native `BYTES` hashes are recommended) and is only logged when a model is built, not repeatedly during `dbt test`.
 
+### Microsoft SQL Server
+
+- SQL Server is supported and tested again on current dbt versions: v0.12.0 is tested on dbt 1.12 with dbt-sqlserver 1.12, on every macro, as for the other platforms. Since v0.11.1 it had been untested on dbt 1.9 and later.  
+  _`vault_insert_by_period` and `vault_insert_by_rank` are still disabled on SQL Server._
+
 ## Fixed
 
 !!! note "PITs and Bridges"
