@@ -13,8 +13,6 @@ theme:
   show_sidebar: true
   logo: 'assets/images/logo.png'
   favicon: 'assets/images/favicon.ico'
-  banner_dark: 'assets/images/banner/docs-banner-adv-drk.png'
-  banner_light: 'assets/images/banner/docs-banner-adv-lgt.png'
   palette:
     - scheme: default
       primary: 'black'
@@ -143,4 +141,4 @@ extra_css:
   - 'stylesheets/all.css'
   - 'stylesheets/icons.css'
 
-copyright: AutomateDV (f.k.a dbtvault) and documentation &copy; Business Thinking trading as Datavault 2019-2024 - Data Vault 2.0™ is a trademark of Empowered Holdings LLP - dbt is a registered trademark of dbt labs
+copyright: AutomateDV (f.k.a dbtvault) and documentation &copy; Business Thinking 2019-2026 - Data Vault 2.0™ is a trademark of Empowered Holdings LLP - dbt is a registered trademark of dbt labs

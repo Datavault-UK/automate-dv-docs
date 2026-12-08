@@ -7,40 +7,51 @@
   </a>
 {% endblock %}
 
-<!-- Navigation -->
+<!-- Navigation: Zensical's own sidebars (zensical-ui base.html), with the AutomateDV banner above the main navigation -->
 {% block site_nav %}
-
-<!-- Main navigation -->
-{% if nav %}
-  <div class="md-sidebar md-sidebar--primary"
-      data-md-component="navigation">
-    <div class="nav-cube">
-        <a href="{{ config.site_url | default(nav.homepage.url, true) | url }}"
-        title="{{ config.site_name }}">
-          <img src="{{ config.theme.banner_dark | url }}#only-light" alt="Automate-DV">
-          <img src="{{ config.theme.banner_light | url }}#only-dark" alt="Automate-DV">
-        </a>
-    </div>
-    <div class="md-sidebar__scrollwrap">
-      <div class="md-sidebar__inner">
-        {% include "partials/nav.html" %}
+  {% if nav %}
+    {% if page.meta and page.meta.hide %}
+      {% set hidden = "hidden" if "navigation" in page.meta.hide %}
+    {% endif %}
+    <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" {{ hidden }}>
+      <div class="md-sidebar__scrollwrap">
+        <div class="md-sidebar__inner">
+          <div class="nav-cube">
+            <a href="{{ config.site_url | default(nav.homepage.url, true) | url }}" title="{{ config.site_name }}">
+              <img src="{{ 'assets/images/banner/docs-banner-adv-drk.png' | url }}#only-light" alt="Automate-DV">
+              <img src="{{ 'assets/images/banner/docs-banner-adv-lgt.png' | url }}#only-dark" alt="Automate-DV">
+            </a>
+          </div>
+          {% include "partials/nav.html" %}
+        </div>
       </div>
     </div>
-  </div>
-{% endif %}
-
-<!-- Table of contents -->
-{% if page.toc %}
-  <div class="md-sidebar md-sidebar--secondary"
-      data-md-component="toc">
-    <div class="md-sidebar__scrollwrap">
-      <div class="md-sidebar__inner">
-        {% include "partials/toc.html" %}
+  {% endif %}
+  {% if "toc.integrate" not in features %}
+    {% if page.meta and page.meta.hide %}
+      {% set hidden = "hidden" if "toc" in page.meta.hide %}
+    {% endif %}
+    <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" {{ hidden }}>
+      <div class="md-sidebar__scrollwrap">
+        {% if config.theme.variant != "classic" %}
+          {% set toc = page.toc %}
+          {% set first = toc | first %}
+          {% if first and first.level == 1 %}
+            {% set toc = first.children %}
+          {% endif %}
+          {% if toc %}
+            <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+            <div class="md-sidebar-button__wrapper">
+              <label class="md-sidebar-button" for="__toc"></label>
+            </div>
+          {% endif %}
+        {% endif %}
+        <div class="md-sidebar__inner">
+          {% include "partials/toc.html" %}
+        </div>
       </div>
     </div>
-  </div>
-{% endif %}
-
+  {% endif %}
 {% endblock %}
 
 <!-- Content -->

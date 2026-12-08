@@ -15,10 +15,19 @@ This behaves differently for the [stage](#stage) macro, which supports either st
 
 #### ref style
 
-```yaml
-stg_customer:
-  source_model: 'raw_customer'
-```
+=== "model reference"
+
+    ```yaml
+    stg_customer:
+    source_model: 'raw_customer'
+    ```
+
+=== "versioned model"
+
+    ```yaml
+    stg_customer:
+    source_model: 'raw_customer.v1'
+    ```
 
 #### source style
 
@@ -72,6 +81,7 @@ vars:
   concat_string: '||'
   null_placeholder_string: '^^'
   hash_content_casing: 'UPPER'
+  hashdiff_content_casing: 'UPPER'
   enable_native_hashes: false
 ```
 
@@ -101,7 +111,7 @@ This can be one of:
 
 1.  **Default Value:** 
     ```yaml
-    concat_string: 'upper'
+    concat_string: '||'
     ```
 
 Configure the string value to use for concatenating strings together when hashing.
@@ -129,6 +139,7 @@ Configure the string value to use for replacing `NULL` values when hashing.
     ```
 
 This variable configures whether hashed columns are normalised with `UPPER()` when calculating the hash value.
+It applies to hash keys, and to hashdiffs unless [`hashdiff_content_casing`](#hashdiff_content_casing-1) is set.
 
 This can be one of:
 
@@ -161,6 +172,75 @@ This can be one of:
 !!! info
     We've added this config to give you more options when hashing. If there is logical difference between uppercase
     and lowercase values in your data, set this to `DISABLED` otherwise, the standard approach is to use `UPPER` 
+
+<div class="annotate" markdown>
+#### hashdiff_content_casing (1)
+</div>
+
+1.  **Default Value:** the value of `hash_content_casing`
+    ```yaml
+    hashdiff_content_casing: 'UPPER'
+    ```
+
+!!! tip "New in v0.12.0"
+
+This variable configures whether hashdiff columns are normalised with `UPPER()` when calculating the hash value,
+separately from hash keys. Use it to make hashdiffs case-sensitive while hash keys stay case-insensitive: a change in
+casing alone (e.g. `alice` to `Alice`) then produces a new hashdiff, so a Satellite loads a new record.
+
+This can be one of:
+
+- UPPER
+- DISABLED
+
+The setting itself is not case-sensitive: `'DISABLED'` and `'disabled'` both work. `DISABLED` removes only the `UPPER()`
+call. Values are still trimmed, and `NULL` or empty values are still replaced with the
+[`null_placeholder_string`](#null_placeholder_string-1).
+
+| `hash_content_casing` | `hashdiff_content_casing` | Hash keys | Hashdiffs |
+|---|---|---|---|
+| `UPPER` (default) | not set | `UPPER()` | `UPPER()` |
+| `DISABLED` | not set | No `UPPER()` | No `UPPER()` |
+| `UPPER` (default) | `DISABLED` | `UPPER()` | No `UPPER()` |
+| `DISABLED` | `UPPER` | No `UPPER()` | `UPPER()` |
+
+=== "DISABLED Example"
+    === "YAML config input"
+        ```yaml
+        # dbt_project.yml
+        vars:
+          hashdiff_content_casing: 'DISABLED'
+        ```
+
+        ```yaml
+        source_model: raw_source
+        hashed_columns:
+          CUSTOMER_HK: CUSTOMER_ID
+          HASHDIFF:
+            is_hashdiff: true
+            columns:
+              - CUSTOMER_NAME
+              - CUSTOMER_DOB
+              - CUSTOMER_PHONE
+        ```
+    === "SQL Output"
+        ```sql
+        CAST(MD5_BINARY(NULLIF(UPPER(TRIM(CAST(CUSTOMER_ID AS VARCHAR))), '')) AS BINARY(16)) AS CUSTOMER_HK,
+
+        CAST(MD5_BINARY(CONCAT_WS('||',
+            IFNULL(NULLIF(TRIM(CAST(CUSTOMER_DOB AS VARCHAR)), ''), '^^'),
+            IFNULL(NULLIF(TRIM(CAST(CUSTOMER_NAME AS VARCHAR)), ''), '^^'),
+            IFNULL(NULLIF(TRIM(CAST(CUSTOMER_PHONE AS VARCHAR)), ''), '^^')
+        )) AS BINARY(16)) AS HASHDIFF
+        ```
+
+!!! warning "Changing casing on an existing Satellite"
+    Changing either variable on an existing project changes the hashdiffs calculated for the same data. The next load
+    then sees every record as changed and inserts a new version of each one into your Satellites. Decide on casing
+    before your first load, or plan a reload of the affected Satellites.
+
+    Upgrading on its own does not change your hashdiffs: when `hashdiff_content_casing` isn't set, hashdiffs follow
+    `hash_content_casing`, as they did before this variable was added.
 
 <div class="annotate" markdown>
 #### enable_native_hashes (1)
@@ -212,8 +292,8 @@ The below tables describe what a ghost record will look like:
 
     | Parameter                        | Value                            |
     |----------------------------------|----------------------------------|
-    | src_pk Binary MD5/SHA256)        | 0000..(x32) / 0000..(x64)        |
-    | src_hashdiff (Binary MD5/SHA256) | 0000..(x32) / 0000..(x64)        |
+    | src_pk (hash)                    | All zeros (see below)            |
+    | src_hashdiff (hash)              | All zeros (see below)            |
     | src_payload (Any)                | NULL                             |
     | src_extra_columns (Any)          | NULL                             |
     | src_eff (Date/Timestamp)         | 1900-01-01 / 1900-01-01 00:00:00 |
@@ -225,6 +305,20 @@ The below tables describe what a ghost record will look like:
     | CUSTOMER_HK | HASHDIFF  | CUSTOMER_NAME | CUSTOMER_DOB | CUSTOMER_PHONE | EFFECTIVE_FROM      | LOAD_DATETIME       | RECORD_SOURCE      |
     |-------------|-----------|---------------|--------------|----------------|---------------------|---------------------|--------------------|
     | 000000...   | 000000... | _NULL_        | _NULL_       | _NULL_         | 1900-01-01 00:00:00 | 1900-01-01 00:00:00 | AUTOMATE_DV_SYSTEM |
+
+The ghost record's hash key and hashdiff are all zeros, matching the hash's type and length:
+
+| Hash type                                                             | Ghost value                                                                  |
+|-----------------------------------------------------------------------|------------------------------------------------------------------------------|
+| Binary: Snowflake, SQL Server, Postgres, and BigQuery/Databricks with `enable_native_hashes` | Zero **bytes**: 16 (MD5), 20 (SHA-1) or 32 (SHA-256). In hex, 32, 40 or 64 zeros. |
+| String: BigQuery and Databricks (the default)                          | The **text** `0000...`: 32 (MD5), 40 (SHA-1) or 64 (SHA-256) characters     |
+
+!!! warning "Changed in v0.12.0: Postgres, and Databricks with native hashes"
+
+    Before v0.12.0, the ghost record's hash key and hashdiff on Postgres, and on Databricks with `enable_native_hashes`,
+    were the text `0000...` stored as binary (32 bytes of the character `0` for MD5) rather than zero bytes.
+    Existing satellites get a second ghost record on their next load. See the [migration guide](../migration_guides.md#migrating-from-0115-to-0120)
+    to remove the old one.
 
 
 !!! tip "Improved Ghost Record handling"
@@ -251,6 +345,49 @@ This will set the record source system for the ghost record. The default is `AUT
 
 !!! note
     If this is changed on an existing project, the source system of already loaded ghost records will not be changed unless you `--full-refresh`.
+
+#### Source model requirements
+
+A ghost record takes its column types from the Satellite's source model (usually a stage), so that source model must
+exist in your warehouse as a table or view when the Satellite is built. Ephemeral source models are not supported.
+
+`dbt run` and `dbt build` build the source model first, so normally there is nothing to do. If AutomateDV can't read
+the source model's columns, or the key, hashdiff, load date or record source column is missing from it, it raises an
+error starting with `create_ghost_record:` that says what to do, e.g. build or rebuild the source model.
+
+!!! tip "New in v0.12.0"
+    These errors are only raised by commands that execute SQL (`run`, `build`, `test`, `show`, `retry`,
+    `snapshot`). `dbt compile`, `dbt docs generate` and `dbt parse` log them as warnings instead, so you can compile a
+    project before its source models are built.
+
+#### Ghost records in dbt unit tests
+
+In a dbt unit test, the source model is a CTE built from the test's fixtures, so AutomateDV can't read column types
+from it. Instead, it looks for the real source model in the same database and schema as the model under test, so build
+the source model there first (e.g. `dbt run --select stg_customer`).
+
+If the source model lives somewhere else, or the test runs with `--defer`, override
+`automate_dv.ghost_record_source_relation` in the unit test with the relation to read. It accepts
+`'identifier'`, `'schema.identifier'` or `'database.schema.identifier'`:
+
+```yaml
+unit_tests:
+  - name: test_sat_customer_ghost_record
+    model: sat_customer
+    overrides:
+      vars:
+        enable_ghost_records: true
+      macros:
+        automate_dv.ghost_record_source_relation: 'my_database.my_schema.stg_customer'
+    given:
+      ...
+```
+
+#### Composite keys with string hashes
+
+On Google BigQuery and Databricks without [native hashes](#enable_native_hashes-1), hashes are `STRING` values. A ghost
+record can't tell a `STRING` hash apart from a `STRING` column in a multi-column `src_pk`, so that column is filled with
+zeros (`0000...`) like the hash, rather than `NULL`. With native hashes, and on the other platforms, it is `NULL`.
 
 ### NULL Key configurations
 
@@ -293,7 +430,8 @@ The default is variations on `9999-12-31 23:59:59.999999` where there is more or
 
 Configure the characters to use to delimit SQL column names when [escaping](../best_practises/escaping.md). 
 Column names are delimited when using the [escaping](../best_practises/escaping.md) feature of AutomateDV, 
-and by default both the delimiting characters are double quotes following the SQL:1999 standard.
+and by default both the delimiting characters are double quotes following the SQL:1999 standard. 
+If these are set to an empty string then the default for the platform will be used when the escaping feature is enabled.
 
 Here are some examples for different platforms:
 
@@ -1758,6 +1896,103 @@ Generates SQL to build a Reference table using the provided parameters.
     ```sql
     --8<-- "docs/assets/snippets/compiled/snowflake/raw_vault/ref_tables/ref_tables_incremental.sql"
     ```
+
+___
+
+### lat_sat
+
+###### view source:
+
+[![Snowflake](../assets/images/platform_icons/snowflake.png)](https://github.com/Datavault-UK/automate-dv/blob/master/macros/tables/snowflake/lat_sat.sql)
+
+Generates SQL to build a Latest Satellite using the provided parameters.
+
+A Latest Satellite returns exactly one record per primary key from an existing [Satellite](#sat): the record
+with the most recent value in the column provided as `src_latest`. This is useful for downstream structures and queries
+which only need the current state of each key, without having to implement this logic themselves.
+
+!!! warning "Snowflake only"
+    The `lat_sat` macro is currently only supported on Snowflake. Support for other platforms will be released in a 
+    future version of AutomateDV.
+
+!!! note
+    Unlike the other table macros, a Latest Satellite is built on top of a Satellite rather than a stage. 
+    The `source_model` should be the name of the Satellite model, **not** the staging model. 
+    We recommend materialising Latest Satellites as a `view`, so that they always reflect the current contents of the 
+    Satellite.
+
+#### Usage
+
+``` jinja
+{{ automate_dv.lat_sat(src_pk=src_pk, src_latest=src_latest,
+                       source_model=source_model) }}
+```
+
+#### Parameters
+
+| Parameter    | Description                                       | Type                | Required?                                     |
+|--------------|---------------------------------------------------|---------------------|-----------------------------------------------|
+| src_pk       | Source primary key column                         | List[String]/String | :fontawesome-solid-circle-check:{ .required } |
+| src_latest   | Source column used to determine the latest record | String              | :fontawesome-solid-circle-check:{ .required } |
+| source_model | Satellite model name                              | String              | :fontawesome-solid-circle-check:{ .required } |
+
+!!! tip "Choosing a `src_latest` column"
+    Any date or timestamp column in the Satellite can be provided as `src_latest`, depending on how you wish to 
+    define the latest record. For example, use the effective from column to get the latest record in business 
+    time, or the load date timestamp to get the most recently loaded record.
+
+#### Latest Satellite Behaviour
+
+The SQL generated by the macro selects all columns from the source Satellite and keeps the first record per `src_pk` 
+when ordered by the column provided as `src_latest`, in descending order.
+
+=== "Latest Record Selection"
+
+    The latest record is determined by the column provided as `src_latest` **_only_**.
+
+    This means that if a later load contains a record with an older `src_latest` value than one already loaded, the 
+    record with the most recent `src_latest` value will still be returned, regardless of when it was loaded.
+
+=== "NULL Values"
+
+    `NULL` values in the column provided as `src_latest` are always sorted last. This ensures the behaviour is consistent 
+    and does not depend on platform defaults or Snowflake's `DEFAULT_NULL_ORDERING` parameter.
+
+    - If a key has a record with a `NULL` `src_latest` value amongst non-`NULL` records, the latest non-`NULL` record 
+      will be returned.
+    - If a key **_only_** has records with a `NULL` `src_latest` value, a record will still be returned for that key.
+
+=== "Ghost Records"
+
+    If [ghost records](#ghost-record-configuration) are enabled for the source Satellite, the ghost record 
+    will be carried through into the Latest Satellite. As the ghost record has its own `src_pk` value (0000...), 
+    it will never replace the latest record of a real key.
+
+!!! warning "Ties on `src_latest`"
+    Multiple records for the same key with the **_same_** `src_latest` value are not currently handled, and an 
+    arbitrary one of the tied records will be returned. This should not occur when the primary key and the column 
+    provided as `src_latest` are correct in the source Satellite. 
+    [**_Please_** let us know](https://github.com/Datavault-UK/automate-dv/issues) if this affects your use case!
+
+#### Example Metadata
+
+[See examples](../metadata.md#latest-satellites)
+
+#### Example Output
+
+=== "Snowflake"
+
+    === "Standard"
+
+        ```sql
+        --8<-- "docs/assets/snippets/compiled/snowflake/raw_vault/lat_sats/lat_sat.sql"
+        ```
+
+    === "Composite Primary Key"
+
+        ```sql
+        --8<-- "docs/assets/snippets/compiled/snowflake/raw_vault/lat_sats/lat_sat_comp_pk.sql"
+        ```
 
 ___
 
