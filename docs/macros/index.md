@@ -1974,6 +1974,16 @@ when ordered by the column provided as `src_latest`, in descending order.
     provided as `src_latest` are correct in the source Satellite. 
     [**_Please_** let us know](https://github.com/Datavault-UK/automate-dv/issues) if this affects your use case!
 
+!!! warning "Multi-Active Satellites are not supported"
+    A Latest Satellite returns one record per `src_pk`. A [Multi-Active Satellite](#ma_sat) holds several current
+    records per key (one per `src_cdk` value), so a Latest Satellite built on one would return an arbitrary one of
+    those records and drop the rest. Use a Latest Satellite with a standard [Satellite](#sat) only.
+
+!!! note "Records deleted in the source system"
+    Satellites are insert-only, so a key deleted in the source system keeps its last record in the Satellite. A
+    Latest Satellite will still return that record as the latest. Detecting deleted keys needs status tracking,
+    which is on our [roadmap](../roadmap.md).
+
 #### Example Metadata
 
 [See examples](../metadata.md#latest-satellites)
