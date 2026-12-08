@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-# [v0.12.0] - 2026-11-23
+# [v0.12.0] - 2026-12-08
 [![Documentation Status](https://readthedocs.org/projects/automate_dv/badge/?version=v0.12.0)](https://automate-dv.readthedocs.io/en/v0.12.0/?badge=v0.12.0)
 ![dbt Versions](https://img.shields.io/badge/compatible%20dbt%20versions-%3E=1.9.x%20%3C=3.0.0-orange?logo=dbt)
 
