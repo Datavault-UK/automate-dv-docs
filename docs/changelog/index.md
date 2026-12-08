@@ -44,6 +44,10 @@ Happy Data Vaulting! :smile:
 
 ## Improved
 
+### All Platforms
+
+- AutomateDV now requires dbt 1.9 or later, and dbt will refuse to run it on older versions. Our documented minimum has been dbt 1.9 since v0.11.4, but the package didn't enforce it until now.
+
 ### Ghost Records
 
 - Clearer errors when a Satellite's source model is missing its key, hashdiff, load date or record source columns, or is ephemeral. `dbt compile`, `docs generate` and `parse` now log a warning instead of failing. [Read more](../macros/index.md#source-model-requirements)
@@ -86,7 +90,7 @@ Happy Data Vaulting! :smile:
 
 ### All Platforms
 
-- The _"Loading ... from N source(s)"_ message is now only logged when a model is built (`dbt run`, `build`, `retry`), not during `dbt test`, `compile` or `show`, or once per unit test.
+- The _"Loading ... from N source(s)"_ message (and its XTS equivalent, _"... and N satellite(s)"_) is now only logged when a model is built (`dbt run`, `build`, `retry`), not during `dbt test`, `compile` or `show`, or once per unit test.
 
 ___
 
