@@ -193,8 +193,9 @@ This can be one of:
 - UPPER
 - DISABLED
 
-Values are case-insensitive. Only `UPPER()` is affected: values are still trimmed, and `NULL` or empty values are still
-replaced with the [`null_placeholder_string`](#null_placeholder_string-1).
+The setting itself is not case-sensitive: `'DISABLED'` and `'disabled'` both work. `DISABLED` removes only the `UPPER()`
+call. Values are still trimmed, and `NULL` or empty values are still replaced with the
+[`null_placeholder_string`](#null_placeholder_string-1).
 
 | `hash_content_casing` | `hashdiff_content_casing` | Hash keys | Hashdiffs |
 |---|---|---|---|
