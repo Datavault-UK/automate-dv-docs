@@ -8,20 +8,9 @@ For a Hub and a Link, this uniqueness is based on the value of the Primary Key (
 
 ## Satellites
 
-!!! success "New in AutomateDV v0.10.0"
-
-    As of AutomateDV v0.10.0 there is no longer a limitation on Satellite loading. 
-    Previously AutomateDV required a single record per key, per load. 
-    This meant that data loading processes needed to be more robust and limited to delta loads, not allowing for much error.
-    Now, though it is is a bit more relaxed, we still recommended ensuring data loads are as robust and atomic as possible. 
-
-    See the migration guide below for more details
-    
-    - [Migration Guide](../migration_guides.md#migrating-from-097-to-0100)
-
 !!! warning "Standard Satellites Only"
 
-    At the current time this is only supported on the standard satellite macro `sat()` We **_do_** plan to extend this to the other satellite types. 
+    Loading multiple records per key, per load is currently only supported on the standard satellite macro `sat()`. We **_do_** plan to extend this to the other satellite types. 
 
 !!! example "Report issues"
 
@@ -70,8 +59,6 @@ THis said, it is still highly recommended to still ensure delta/atomic feeds of 
 to load all data in every load. 
 
 #### The `apply_source_filter` config option
-
-!!! tip "New in v0.10.1"
 
 If it cannot be guaranteed that a load contains **_new_** deltas (i.e. data which has not been loaded before) then we recommend enabling the
 `apply_source_filter` config in your Satellites. This is done on a per-satellite basis if using config blocks, or can be applied to all Satellites
