@@ -14,7 +14,7 @@ For a Hub and a Link, this uniqueness is based on the value of the Primary Key (
 
 !!! example "Report issues"
 
-    Whilst we have tested this new functioanlity **_extensively_** please let us know if you find any issues! Thank you.
+    Whilst we have tested this new functionality **_extensively_** please let us know if you find any issues! Thank you.
 
     - [GitHub](https://github.com/Datavault-UK/automate-dv/issues)
     - [Slack](https://join.slack.com/t/dbtvault/shared_invite/enQtODY5MTY3OTIyMzg2LWJlZDMyNzM4YzAzYjgzYTY0MTMzNTNjN2EyZDRjOTljYjY0NDYyYzEwMTlhODMzNGY3MmU2ODNhYWUxYmM2NjA)
@@ -53,9 +53,9 @@ The AutomateDV macros are intended for use alongside the Data Vault standard loa
 A load may contain multiple 'batches', i.e. multiple days of data (groups of records with the same LDTS) and even intra-day feeds where
 you may get multiple days of data, where each day contains multiple changes to each record for a given PK/HK.
 
-Since AutomateDV v0.10.0 the above scenarios are accounted for, and we have added further guardrails and loading versatility to Satellites (no inta-day prior to v0.10.0).
+Since AutomateDV v0.10.0 the above scenarios are accounted for, and we have added further guardrails and loading versatility to Satellites (no intra-day prior to v0.10.0).
 
-THis said, it is still highly recommended to still ensure delta/atomic feeds of data from your stage. Apart from causing unpredictable results, it will also incur a hit to performance 
+That said, it is still highly recommended to ensure delta/atomic feeds of data from your stage. Apart from causing unpredictable results, it will also incur a hit to performance 
 to load all data in every load. 
 
 #### The `apply_source_filter` config option

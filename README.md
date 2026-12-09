@@ -15,9 +15,10 @@ Site configuration lives in `mkdocs.yml`, which Zensical reads directly.
 To update any docs, simply edit the corresponding `.md` files in the `docs/` directory.
 
 ### Running locally
+- Requires Python 3.14 (as set in the `Pipfile`).
 - Ensure that dependencies are installed from the provided `Pipfile` (`pipenv install`).
 Note: Ignore the `docs/requirements.txt` file for local development. This dependency file is for automated builders.
-- Run `zensical serve` from the terminal
+- Run `pipenv run zensical serve` from the terminal (or `zensical serve` from inside `pipenv shell`)
 - This local website will automatically re-generate itself as you make changes, so no need to close it down.
 
 ### Updating dependencies
