@@ -1,3 +1,5 @@
+# Tutorials
+
 !!! info
     This walk-through intends to give you a detailed understanding of the Data Vault 2.0 
     concepts which AutomateDV supports, and how to use AutomateDV to create a Data Vault 2.0 Data Warehouse.
@@ -19,7 +21,7 @@ Read more: [AutomateDV pre-requisite knowledge](../index.md#pre-requisites)
 
 2. We assume you already have a raw staging layer, PSA or Data Lake.
 
-3. You should read our [best practices](../best_practises/index.md) guidance.
+3. You should read our [best practices](../best_practices/index.md) guidance.
 
 ## Installation 
 

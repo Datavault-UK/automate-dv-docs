@@ -1,3 +1,5 @@
+# Worked Example
+
 In this section we demonstrate AutomateDV by example. We guide you through developing a 
 Data Vault 2.0 Data Warehouse based on the Snowflake TPC-H dataset, step-by-step using pre-written dbt models using AutomateDV macros.
 
@@ -17,7 +19,7 @@ We will:
 
 ## Pre-requisites
 
-These pre-requisites are separate from those found on the [getting started](../tutorial/index.md) page and will 
+These pre-requisites are separate from those found on the [Tutorials](../tutorial/index.md) page and will 
 be the only necessary requirements you will need to get started with the example project. 
 
 1. Some prior knowledge of Data Vault 2.0 architecture.

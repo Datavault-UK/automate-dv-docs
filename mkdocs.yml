@@ -37,50 +37,50 @@ theme:
 
 nav:
   - Home: 'index.md'
-  - Tutorials:
-      - Getting Started: 'tutorial/index.md'
-      - Staging: 'tutorial/tut_staging.md'
-      - Hubs: 'tutorial/tut_hubs.md'
-      - Links: 'tutorial/tut_links.md'
-      - Non-Historized Links: 'tutorial/tut_nh_links.md'
-      - Satellites: 'tutorial/tut_satellites.md'
-      - Effectivity Satellites: 'tutorial/tut_eff_satellites.md'
-      - Multi-Active Satellites: 'tutorial/tut_multi_active_satellites.md'
-      - Extended Tracking Satellites: 'tutorial/tut_xts.md'
-      - As of Date Tables: 'tutorial/tut_as_of_date.md'
-      - Point In Time (PIT) tables: 'tutorial/tut_point_in_time.md'
-      - Bridge Tables: 'tutorial/tut_bridges.md'
-      - Reference Tables: 'tutorial/tut_ref_tables.md'
-  - Worked example:
-      - Getting Started: 'worked_example/index.md'
-      - Project setup: 'worked_example/we_setup.md'
-      - Profiling TPC-H: 'worked_example/we_tpch_profile.md'
-      - Creating the stage layers: 'worked_example/we_staging.md'
-      - Loading the vault: 'worked_example/we_loading.md'
-  - Metadata Reference: 'metadata.md'
-  - Macros:
-      - 'macros/index.md'
-      - Stage Macro Configurations: 'macros/stage_macro_configurations.md'
-  - Materialisations: 'materialisations.md'
+  - Get Started:
+      - Tutorials:
+          - 'tutorial/index.md'
+          - Staging: 'tutorial/tut_staging.md'
+          - Hubs: 'tutorial/tut_hubs.md'
+          - Links: 'tutorial/tut_links.md'
+          - Non-Historized Links: 'tutorial/tut_nh_links.md'
+          - Satellites: 'tutorial/tut_satellites.md'
+          - Effectivity Satellites: 'tutorial/tut_eff_satellites.md'
+          - Multi-Active Satellites: 'tutorial/tut_multi_active_satellites.md'
+          - Extended Tracking Satellites: 'tutorial/tut_xts.md'
+          - As of Date Tables: 'tutorial/tut_as_of_date.md'
+          - Point In Time (PIT) tables: 'tutorial/tut_point_in_time.md'
+          - Bridge Tables: 'tutorial/tut_bridges.md'
+          - Reference Tables: 'tutorial/tut_ref_tables.md'
+      - Worked Example:
+          - 'worked_example/index.md'
+          - Project setup: 'worked_example/we_setup.md'
+          - Profiling TPC-H: 'worked_example/we_tpch_profile.md'
+          - Creating the stage layers: 'worked_example/we_staging.md'
+          - Loading the vault: 'worked_example/we_loading.md'
+  - How-to Guides:
+      - Migration Guides: 'migration_guides.md'
+      - Extending AutomateDV: 'extending.md'
+  - Reference:
+      - Metadata Reference: 'metadata.md'
+      - Macros:
+          - 'macros/index.md'
+          - Stage Macro Configurations: 'macros/stage_macro_configurations.md'
+      - Materialisations: 'materialisations.md'
+      - Compatibility: 'compatibility.md'
   - Best Practices:
-      - 'best_practises/index.md'
-      - Hashing: 'best_practises/hashing.md'
-      - Escaping: 'best_practises/escaping.md'
-      - NULL Handling: 'best_practises/null_handling.md'
-      - Loading: 'best_practises/loading.md'
-      - Materialisations: 'best_practises/materialisations.md'
-  - Migration Guides: 'migration_guides.md'
-  - Extending: 'extending.md'
-  - Roadmap: 'roadmap.md'
-  - dbt Compatibility: 'versions.md'
-  - Platform Support: 'platform_support.md'
-  - Changelog:
-      - Stable Releases: 'changelog/index.md'
-      - Beta Releases: 'changelog/beta.md'
-      - Archived Releases: 'changelog/archived.md'
-  - Contributing:
-    - 'contributing/index.md'
-  - Licence: 'LICENSE.md'
+      - 'best_practices/index.md'
+      - Hashing: 'best_practices/hashing.md'
+      - NULL Handling: 'best_practices/null_handling.md'
+      - Loading: 'best_practices/loading.md'
+      - Materialisations: 'best_practices/materialisations.md'
+  - Project:
+      - Changelog:
+          - 'changelog/index.md'
+          - Archived Releases: 'changelog/archived.md'
+      - Roadmap: 'roadmap.md'
+      - Contributing: 'contributing/index.md'
+      - Licence: 'LICENSE.md'
   - Find Us:
       - GitHub: 'https://github.com/Datavault-UK/automate-dv'
       - Facebook: 'https://www.facebook.com/DataVaultUK/'
@@ -135,6 +135,15 @@ plugins:
   - redirects:
       redirect_maps:
         'tutorial/tut_t_links.md': 'tutorial/tut_nh_links.md'
+        'best_practises/index.md': 'best_practices/index.md'
+        'best_practises/hashing.md': 'best_practices/hashing.md'
+        'best_practises/null_handling.md': 'best_practices/null_handling.md'
+        'best_practises/loading.md': 'best_practices/loading.md'
+        'best_practises/materialisations.md': 'best_practices/materialisations.md'
+        'best_practises/escaping.md': 'macros/stage_macro_configurations.md#escaping-column-names-that-are-not-sql-compliant'
+        'changelog/beta.md': 'changelog/archived.md#beta-releases'
+        'versions.md': 'compatibility.md#dbt-versions'
+        'platform_support.md': 'compatibility.md#platform-support'
 
 extra_css:
   - 'stylesheets/extra.css'

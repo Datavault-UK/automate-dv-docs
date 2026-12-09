@@ -1,3 +1,5 @@
+# Contributing
+
 ## Contributing new features
 
 Please refer to our contribution guidelines over on our [development repository](https://github.com/Datavault-UK/automate-dv/blob/master/CONTRIBUTING.md).

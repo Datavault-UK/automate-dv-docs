@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 !!! note
     To view documentation for a specific version, please click the 'docs' badges under the specific changelog entry.
 
-[View Beta Releases](beta.md){ .md-button .md-button--primary }
 [View Archived Releases](archived.md){ .md-button .md-button--primary }
 
 ---
@@ -248,7 +247,7 @@ ___
 
 ### All Platforms
 
-- A new SHA-1 Hashing option is now available for all platforms!* [docs](../best_practises/hashing.md#configuring)
+- A new SHA-1 Hashing option is now available for all platforms!* [docs](../best_practices/hashing.md#configuring)
 
 ###### *Not available on Postgres due to requiring pgcrypto extension
 
@@ -280,7 +279,7 @@ ___
 
 - Fixed the case where repeating a load would cause duplicates when using the Satellites as released in 0.10.0 (#207)
   - Implemented as a new Behaviour Flag for Satellites `apply_source_filter` 
-    - [Read more in loading best practises](../best_practises/loading.md#the-apply_source_filter-config-option)
+    - [Read more in loading best practises](../best_practices/loading.md#the-apply_source_filter-config-option)
     - [Read more on sat() macro Behaviour Flags](../macros/index.md#satellite-behaviour-flags)
 
 ___
@@ -304,7 +303,7 @@ ___
 Satellite loading limitations resolved :tada::tada::tada:
 
 - [Migration Guide](../migration_guides.md#migrating-from-097-to-0100) 
-- Updated [Loading Guide](../best_practises/loading.md#satellites) 
+- Updated [Loading Guide](../best_practices/loading.md#satellites) 
 
 
 ___
@@ -597,7 +596,7 @@ More Google BigQuery and MS SQL Server support, plus fixes!
 - Multi-Active Satellites ([ma_sat macro](../macros/index.md#ma_sat))
 - Extended Tracking Satellites ([xts macro](../macros/index.md#xts))
 
-See our [Platform support matrix](../platform_support.md) for more details.
+See our [Platform support matrix](../compatibility.md#platform-support) for more details.
 
 ### Fixed
 
@@ -640,7 +639,7 @@ to you in the future!
 - Satellites (sat macro)
 
 !!! tip "New"
-[Platform support matrix](../platform_support.md)
+[Platform support matrix](../compatibility.md#platform-support)
 
 #### All platforms
 
@@ -717,7 +716,7 @@ ___
 
 #### Configuration for hash strings
 
-[Read More](../best_practises/hashing.md#configuring-hash-strings)
+[Read More](../best_practices/hashing.md#configuring-hash-strings)
 
 - Concatenation string can now be user defined
 - Null placeholder string can now be user defined
@@ -793,7 +792,7 @@ ___
 - Added check for matching primary key when inserting new satellite records in the sat macro. This removes the
   requirement to
   add the natural key to the hashdiff, but it is still
-  recommended. [Read More](../best_practises/hashing.md#hashdiff-components)
+  recommended. [Read More](../best_practices/hashing.md#hashdiff-components)
 
 ### Quality of Life
 

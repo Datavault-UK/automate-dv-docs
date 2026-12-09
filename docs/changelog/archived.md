@@ -3,7 +3,7 @@
 These releases are so old now, we'd rather you did not use them! They are archived here for prosperity :smile:
 
 [View Stable Releases](index.md){ .md-button .md-button--primary }
-[View Beta Releases](beta.md){ .md-button .md-button--primary }
+[View Beta Releases](#beta-releases){ .md-button .md-button--primary }
 
 #___
 
@@ -25,7 +25,7 @@ These releases are so old now, we'd rather you did not use them! They are archiv
 
 - Optimised Satellite SQL for larger loads (billions) seen in the wild. 
 - For non-hashdiff composite hashed_columns: If all components of the key are NULL, then the whole key will evaluate as NULL. 
-  [Read more](../best_practises/hashing.md#how-do-we-hash)
+  [Read more](../best_practices/hashing.md#how-do-we-hash)
 - Hashing concatenation now uses `CONCAT_WS` instead of `CONCAT`; this is more concise.
 - The stage macro has received a big overhaul, and the SQL should now be more efficient and easier to read.
 - Optimised table macro SQL across to board by reducing the number of CTEs
@@ -176,7 +176,7 @@ We'll be updating the other macros soon, stay tuned!
 ### Fixed 
 
 - Fixed `NULL` handling when hashing. We broke this in v0.5 ([see related issue](https://github.com/Datavault-UK/automate-dv/issues/5))
-[Read more](../best_practises/hashing.md#how-do-we-hash)
+[Read more](../best_practices/hashing.md#how-do-we-hash)
 
 ### Removed
 
@@ -222,7 +222,7 @@ _**multi_hash**_, [staging](../macros/index.md#staging-macros)).
 
 - Hashing:
     - You may now choose between `MD5` and `SHA-256` hashing with a simple yaml configuration
-    [Learn how!](../best_practises/hashing.md#choosing-a-hashing-algorithm)
+    [Learn how!](../best_practices/hashing.md#choosing-a-hashing-algorithm)
     
 ### Worked example
 
@@ -368,5 +368,45 @@ the new and improved features.
 ### Documentation
    
 - Numerous changes for version 0.1 release
+
+#___
+
+# Beta Releases
+
+!!! warning
+    These are beta releases from 2020, kept here for reference. Use a current [stable release](index.md) instead.
+
+## [v0.7.6-b1] - 2020-06-11
+[![Documentation Status](https://readthedocs.org/projects/automate_dv/badge/?version=v0.7.6-b1)](https://automate-dv.readthedocs.io/en/v0.7.6-b1/?badge=v0.7.6-b1)
+
+### Added:
+- PITs [Read more](https://automate-dv.readthedocs.io/en/v0.7.6-b1/tutorial/tut_point_in_time/)
+- Bridges [Read more](https://automate-dv.readthedocs.io/en/v0.7.6-b1/tutorial/tut_bridges/)
+
+## [v0.6-b2] - 2020-04-15
+
+Docs no longer available
+
+### Added
+- Added more documentation for Effectivity Satellites
+
+### Improved
+- Improvements to Effectivity Satellites
+- Link macro now has better integration with Effectivity Satellites 
+
+### Fixed
+- Fixed more macro headers (removed copyright etc.)
+
+## [v0.6-b1] - 2020-04-06
+
+Docs no longer available
+
+### Added
+
+- Effectivity Satellites: The new [eff_sat](../macros/index.md#eff_sat) macro.
+- Limited documentation for Effectivity Satellites
+
+### Updated
+- Updated required dbt version to 0.16.0
 
 --8<-- "includes/abbreviations.md"

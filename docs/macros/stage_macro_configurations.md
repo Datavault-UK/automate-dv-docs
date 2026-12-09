@@ -272,6 +272,10 @@ FROM MY_DB.MY_SCHEMA.MY_TABLE
 
 ### Escaping column names that are not SQL compliant
 
+Column names that are reserved words (for example, a column named `COLUMN`) or that contain spaces cause compilation
+errors unless they are escaped. AutomateDV escapes column names in the stage only, and nowhere else, so resolve any
+problem column names in the stage before building Raw Vault structures from it.
+
 To enable the escaping functionality, a mapping of the source column name and an escape flag must be provided.
 Alternatively, for computed derived columns, escape characters can be explicitly coded within the function itself.
 
@@ -338,6 +342,24 @@ Check out the following metadata examples:
 !!! note 
     Please ensure that your functions have valid SQL syntax on your platform, for use in this context.
 
+#### Inferred escaping
+
+Columns may be escaped manually by the user in functions, for example:
+
+```yaml hl_lines="4"
+source_model: raw_source     
+derived_columns:
+  SOURCE: "!STG_BOOKING"
+  BOOKING_FLAG: "NOT \"BOOKING COMPLETED\""
+```
+
+Because the user has escaped "BOOKING COMPLETED" AutomateDV will use this information to ensure "BOOKING COMPLETED" 
+is also escaped elsewhere in the stage, for example, in hashes and null column configurations which may have been added
+by the user.
+
+The characters used to escape column names can be configured with the
+[escape character variables](index.md#escape_char_leftescape_char_right).
+
 ## Null Columns
 
 This stage configuration provides the user with the means to define required and optional Null keys according to business
@@ -389,7 +411,7 @@ hash keys and hashdiffs for various AutomateDV (and Data Vault 2.0) tables and s
 This section describes some specific use cases for the hashed columns configuration, with examples.
 
 !!! Read more
-    - [Hashing](../best_practises/hashing.md)
+    - [Hashing](../best_practices/hashing.md)
 
 ### Basic Usage
 

@@ -35,7 +35,7 @@ Rebuild incremental PITs with `--full-refresh` so older rows use the new key.
 ### Changes
 
 The `sat()` macro has finally had its limitations removed and should be more performant and robust against 
-loading intraday/multi-batch data. See the updated [loading docs](./best_practises/loading.md#satellites) for more details on how this works.
+loading intraday/multi-batch data. See the updated [loading docs](./best_practices/loading.md#satellites) for more details on how this works.
 
 #### What does this mean for me?
 

@@ -102,7 +102,7 @@ This can be one of:
 - SHA-1 
 - SHA
 
-[Read more](../best_practises/hashing.md#choosing-a-hashing-algorithm)
+[Read more](../best_practices/hashing.md#choosing-a-hashing-algorithm)
 
 
 <div class="annotate" markdown>
@@ -116,7 +116,7 @@ This can be one of:
 
 Configure the string value to use for concatenating strings together when hashing.
 
-[Read more](../best_practises/hashing.md#multi-column-hashing)
+[Read more](../best_practices/hashing.md#multi-column-hashing)
 
 <div class="annotate" markdown>
 #### null_placeholder_string (1)
@@ -266,7 +266,7 @@ This flag is `false` by default to avoid breaking hash calculation for users alr
 AutomateDV on Databricks and Google BigQuery prior to v0.11.0. If you are starting a new project, 
 it is **_highly recommended_** to set this to `true` from the start. 
 
-See [Hashing by Platform](../best_practises/hashing.md#hashing-by-platform) for a full list of data types
+See [Hashing by Platform](../best_practices/hashing.md#hashing-by-platform) for a full list of data types
 
 ### Ghost Record configuration
 
@@ -407,7 +407,7 @@ By default, this is '-1'.
 
 Configure the string value to use for replacing `NULL` values found in optional keys. By default, this is '-2'.
 
-[Read more](../best_practises/null_handling.md)
+[Read more](../best_practices/null_handling.md)
 
 ### Other global variables
 
@@ -428,8 +428,8 @@ The default is variations on `9999-12-31 23:59:59.999999` where there is more or
 
 #### escape_char_left/escape_char_right
 
-Configure the characters to use to delimit SQL column names when [escaping](../best_practises/escaping.md). 
-Column names are delimited when using the [escaping](../best_practises/escaping.md) feature of AutomateDV, 
+Configure the characters to use to delimit SQL column names when [escaping](stage_macro_configurations.md#escaping-column-names-that-are-not-sql-compliant). 
+Column names are delimited when using the [escaping](stage_macro_configurations.md#escaping-column-names-that-are-not-sql-compliant) feature of AutomateDV, 
 and by default both the delimiting characters are double quotes following the SQL:1999 standard. 
 If these are set to an empty string then the default for the platform will be used when the escaping feature is enabled.
 
@@ -1206,7 +1206,7 @@ Please see this [GitHub Issue](https://github.com/Datavault-UK/automate-dv/issue
 #### Hashdiff Aliasing
 
 If you have multiple Satellites using a single stage as its data source, then you will need to
-use [hashdiff aliasing](../best_practises/hashing.md#hashdiff-aliasing)
+use [hashdiff aliasing](../best_practices/hashing.md#hashdiff-aliasing)
 
 #### Excluding columns from the payload
 
@@ -2243,10 +2243,10 @@ ___
 
 !!! seealso "See Also"
     - [hash_columns](stage_macro_configurations.md#hashed-columns)
-    - Read [Hashing best practices and why we hash](../best_practises/hashing.md)
+    - Read [Hashing best practices and why we hash](../best_practices/hashing.md)
     for more detailed information on the purposes of this macro and what it does.
     - You may choose between `MD5` and `SHA-256` hashing.
-    [Learn how](../best_practises/hashing.md#choosing-a-hashing-algorithm)
+    [Learn how](../best_practices/hashing.md#choosing-a-hashing-algorithm)
     
 A macro for generating hashing SQL for columns.
 
