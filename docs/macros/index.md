@@ -859,7 +859,7 @@ Generates SQL to build a Non-historized Link table using the provided parameters
 
 #### Example Metadata
 
-[See examples](../metadata.md#transactional-links)
+[See examples](../metadata.md#non-historized-links)
 
 #### Example Output
 

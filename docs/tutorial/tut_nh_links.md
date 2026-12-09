@@ -118,7 +118,7 @@ When we provide the metadata above, our model should look like the following:
     ```
 
 !!! Note
-    See our [metadata reference](../metadata.md#transactional-links) for more detail on how to provide metadata to 
+    See our [metadata reference](../metadata.md#non-historized-links) for more detail on how to provide metadata to 
     Transactional Links.
 
 ### Running dbt
