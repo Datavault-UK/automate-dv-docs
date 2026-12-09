@@ -70,7 +70,7 @@ Let's look at the metadata we need to provide to the [bridge](../macros/index.md
 | src_pk            | CUSTOMER_PK                                                              |
 | src_ldts          | LOAD_DATETIME                                                            |
 | as_of_dates_table | AS_OF_DATE                                                               |
-| satellites        | {'CUSTOMER_ORDER':                                                       |
+| bridge_walk       | {'CUSTOMER_ORDER':                                                       |
 |                   | &emsp;&emsp;{'bridge_link_pk': 'LINK_CUSTOMER_ORDER_PK',                 |
 |                   | &emsp;&emsp;&nbsp;'bridge_end_date': 'EFF_SAT_CUSTOMER_ORDER_ENDDATE',   |
 |                   | &emsp;&emsp;&nbsp;'bridge_load_date': 'EFF_SAT_CUSTOMER_ORDER_LOADDATE', |
@@ -95,7 +95,7 @@ Let's look at the metadata we need to provide to the [bridge](../macros/index.md
 |                   | &emsp;&emsp;&nbsp;'eff_sat_end_date': 'END_DATE',                        |
 |                   | &emsp;&emsp;&nbsp;'eff_sat_load_date': 'LOAD_DATETIME'}}                 |
 | stage_tables_ldts | {'STG_CUSTOMER_ORDER': 'LOAD_DATETIME',                                  |
-|                   | &nbsp;'STG_CUSTOMER_PRODUCT': 'LOAD_DATETIME'}                           |
+|                   | &nbsp;'STG_ORDER_PRODUCT': 'LOAD_DATETIME'}                              |
 
 
 #### Source table
@@ -154,8 +154,8 @@ Finally, we need to choose which Links to incorporate in our `BRIDGE_CUSTOMER_OR
 Below there are described the different Bridge aliases, Links table and column names, Effectivity Satellite table and column names associated with one of the Link - Effectivity Satellite pair (`CUSTOMER_ORDER`).
 
 1. The `LINK_CUSTOMER_ORDER_PK` will be the alias for the Primary Key column of the `LINK_CUSTOMER_ORDER` Link inside the `BRIDGE_CUSTOMER_ORDER` tables.
-2. The `EFF_SAT_CUSTOMER_ORDER_ENDDATE` is the Bridge alias for the `END_DATE` column of `LINK_CUSTOMER_ORDER` Link.
-3. The `EFF_SAT_CUSTOMER_ORDER_LOADDATE` is the Bridge alias for the `LOAD_DATE` column of `LINK_CUSTOMER_ORDER` Link.
+2. The `EFF_SAT_CUSTOMER_ORDER_ENDDATE` is the Bridge alias for the `END_DATE` column of the `EFF_SAT_CUSTOMER_ORDER` Effectivity Satellite.
+3. The `EFF_SAT_CUSTOMER_ORDER_LOADDATE` is the Bridge alias for the `LOAD_DATETIME` column of the `EFF_SAT_CUSTOMER_ORDER` Effectivity Satellite.
 4. The full table name of the Link connecting the _Customer_ and _Order_ Hubs is `LINK_CUSTOMER_ORDER`.
 5. The name of the Primary Key column of `LINK_CUSTOMER_ORDER` is `CUSTOMER_ORDER_PK`.   
 6. The first Foreign Key is `CUSTOMER_FK`.
@@ -163,7 +163,7 @@ Below there are described the different Bridge aliases, Links table and column n
 8. The full table name of the associated Effectivity Satellite is `EFF_SAT_CUSTOMER_ORDER`.
 9. The Primary Key of the `EFF_SAT_CUSTOMER_ORDER` table is the same as of the parent link: `CUSTOMER_ORDER_PK`
 10. The name of the column inside the `EFF_SAT_CUSTOMER_ORDER` table describing the timestamp when a `CUSTOMER_ORDER` relationship ended is `END_DATE`.  
-11. The name of the column inside the `EFF_SAT_CUSTOMER_ORDER` table recording the load date/timestamp of a `CUSTOMER_ORDER` relationship is `LOAD_DATE`.
+11. The name of the column inside the `EFF_SAT_CUSTOMER_ORDER` table recording the load date/timestamp of a `CUSTOMER_ORDER` relationship is `LOAD_DATETIME`.
 
 In a similar fashion, continue defining the different aliases for the `ORDER_PRODUCT` Link and Effectivity Satellite columns. 
 

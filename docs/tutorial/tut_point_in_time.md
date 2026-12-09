@@ -76,10 +76,9 @@ Let's look at the metadata we need to provide to the [pit](../metadata.md#point-
 | src_pk            | CUSTOMER_HK                                                                   |
 | as_of_dates_table | AS_OF_DATE                                                                    |
 | satellites        | {"SAT_CUSTOMER_DETAILS":                                                      |
-|                   | &emsp;&emsp;{"pk": {"PK": "CUSTOMER_HK"}, {"ldts": {"LDTS": "LOAD_DATETIME"}} |
-|                   | }                                                                             |
-|                   | {"SAT_CUSTOMER_LOGIN":                                                        |
-|                   | &emsp;&emsp;{"pk": {"PK": "CUSTOMER_HK"}, {"ldts": {"LDTS": "LOAD_DATETIME"}} |
+|                   | &emsp;&emsp;{"pk": {"PK": "CUSTOMER_HK"}, "ldts": {"LDTS": "LOAD_DATETIME"}}, |
+|                   | &nbsp;"SAT_CUSTOMER_LOGIN":                                                   |
+|                   | &emsp;&emsp;{"pk": {"PK": "CUSTOMER_HK"}, "ldts": {"LDTS": "LOAD_DATETIME"}}  |
 |                   | }                                                                             |
 | stage_tables_ldts | {"STG_CUSTOMER_DETAILS": "LOAD_DATETIME",                                     |
 |                   | "STG_CUSTOMER_LOGIN": "LOAD_DATETIME"}                                        |
@@ -187,7 +186,7 @@ Finally, we add Satellites' stage table names and their Load Date/Timestamp colu
           PK: CUSTOMER_HK
         ldts:
           LDTS: LOAD_DATETIME
-    stage_tables: 
+    stage_tables_ldts:
       STG_CUSTOMER_DETAILS: LOAD_DATETIME
       STG_CUSTOMER_LOGIN: LOAD_DATETIME    
     src_ldts: LOAD_DATETIME
@@ -216,7 +215,7 @@ Now, our model should look like the following:
           PK: CUSTOMER_HK
         ldts:
           LDTS: LOAD_DATETIME
-    stage_tables: 
+    stage_tables_ldts:
       STG_CUSTOMER_DETAILS: LOAD_DATETIME
       STG_CUSTOMER_LOGIN: LOAD_DATETIME    
     src_ldts: LOAD_DATETIME
