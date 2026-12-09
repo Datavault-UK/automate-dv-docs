@@ -19,6 +19,10 @@ organisation preference.
 
 **All approaches for the same structure will produce the same result/output, the only difference is how the metadata is provided.**
 
+In each section below, the **YAML strings** tab shows every example for that structure. The **Variables** tab shows the
+standard example, plus any example that needs Jinja dictionaries, which are easy to get wrong. To use another example
+with variables, set each key from the YAML example as its own variable, as in the standard example.
+
 It is worth noting that with larger projects, metadata management gets increasingly harder and can become unwieldy.
 See [managing metadata at scale](#managing-metadata-at-scale) for a more detailed discussion.
 
@@ -140,15 +144,19 @@ All examples on this page use the same set of models and columns, so you can fol
 
 ??? info "Models and columns used in the examples"
 
-    | Model                     | Kind              | Key columns                                                    | Other columns used                                                                                     |
-    |---------------------------|-------------------|----------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-    | `stg_customer`          | Stage             | `CUSTOMER_HK`, `NATION_HK`                                     | `CUSTOMER_ID`, `NATION_ID`, `CUSTOMER_NAME`, `CUSTOMER_DOB`, `CUSTOMER_PHONE`, `CUSTOMER_HASHDIFF`, `CUSTOMER_PHONE_HASHDIFF`, `CUSTOMER_LOGIN_HASHDIFF`, `BOOKING_DATE`, `TENANT_ID` |
-    | `stg_orders`            | Stage             | `ORDER_HK`, `CUSTOMER_HK`, `CUSTOMER_ORDER_HK`                 | `ORDER_ID`, `CUSTOMER_ID`, `START_DATE`, `END_DATE`, `TENANT_ID`                                       |
-    | `stg_transactions`      | Stage             | `TRANSACTION_HK`, `CUSTOMER_HK`, `ORDER_HK`, `CUSTOMER_ORDER_HK` | `TRANSACTION_NUMBER`, `TRANSACTION_DATE`, `TYPE`, `AMOUNT`, `TENANT_ID`                              |
-    | `hub_customer`            | Hub               | `CUSTOMER_HK`                                                  | `CUSTOMER_ID`                                                                                          |
-    | `link_customer_order`     | Link              | `CUSTOMER_ORDER_HK`                                            | `CUSTOMER_HK`, `ORDER_HK`                                                                              |
-    | `sat_customer_details`    | Satellite         | `CUSTOMER_HK`                                                  | `CUSTOMER_HASHDIFF`, `CUSTOMER_NAME`, `CUSTOMER_DOB`, `CUSTOMER_PHONE`                                 |
-    | `eff_sat_customer_order`  | Eff. Satellite    | `CUSTOMER_ORDER_HK`                                            | Driving key `ORDER_HK`, secondary key `CUSTOMER_HK`                                                    |
+    | Model                        | Kind                  | Built from                | Key columns                                                      | Other columns used                                                                                                         |
+    |------------------------------|-----------------------|---------------------------|------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
+    | `stg_customer`               | Stage                 | `raw_customer`            | `CUSTOMER_HK`, `NATION_HK`                                       | `CUSTOMER_ID`, `NATION_ID`, `CUSTOMER_NAME`, `CUSTOMER_DOB`, `CUSTOMER_PHONE`, `BOOKING_DATE`, `TENANT_ID`, `CUSTOMER_HASHDIFF`, `CUSTOMER_PHONE_HASHDIFF`, `CUSTOMER_LOGIN_HASHDIFF`, `SATELLITE_NAME_1`, `SATELLITE_NAME_2` |
+    | `stg_orders`                 | Stage                 | `raw_orders`              | `ORDER_HK`, `CUSTOMER_HK`, `CUSTOMER_ORDER_HK`                   | `ORDER_ID`, `CUSTOMER_ID`, `START_DATE`, `END_DATE`, `TENANT_ID`                                                           |
+    | `stg_transactions`           | Stage                 | `raw_transactions`        | `TRANSACTION_HK`, `CUSTOMER_HK`, `ORDER_HK`, `CUSTOMER_ORDER_HK` | `TRANSACTION_NUMBER`, `TRANSACTION_DATE`, `TYPE`, `AMOUNT`, `TENANT_ID`                                                    |
+    | `stg_airports`               | Stage                 | `raw_airports`            | `CODE`                                                           | `NAME`, `COMMENTS`                                                                                                         |
+    | `hub_customer`               | Hub                   | `stg_customer`            | `CUSTOMER_HK`                                                    | `CUSTOMER_ID`                                                                                                              |
+    | `link_customer_order`        | Link                  | `stg_orders`              | `CUSTOMER_ORDER_HK`                                              | `CUSTOMER_HK`, `ORDER_HK`                                                                                                  |
+    | `sat_customer_details`       | Satellite             | `stg_customer`            | `CUSTOMER_HK`                                                    | `CUSTOMER_HASHDIFF`, `CUSTOMER_NAME`, `CUSTOMER_DOB`, `CUSTOMER_PHONE`                                                     |
+    | `sat_customer_login`         | Satellite             | `stg_customer`            | `CUSTOMER_HK`                                                    | `CUSTOMER_LOGIN_HASHDIFF`                                                                                                  |
+    | `sat_customer_order_details` | Satellite             | `stg_orders`              | `CUSTOMER_HK`, `ORDER_HK`                                        | Used only by the composite-key Latest Satellite example                                                                    |
+    | `eff_sat_customer_order`     | Effectivity Satellite | `stg_orders`              | `CUSTOMER_ORDER_HK`                                              | Driving key `ORDER_HK`, secondary key `CUSTOMER_HK`                                                                        |
+    | `as_of_date`                 | As of Date table      |                           | `AS_OF_DATE`                                                     | Used by the PIT and Bridge examples                                                                                        |
 
     Every stage also provides `LOAD_DATETIME`, `RECORD_SOURCE` and `EFFECTIVE_FROM`.
 
@@ -366,6 +374,7 @@ ___
             exclude_columns: true
             columns:
               - BOOKING_DATE
+              - LOAD_DATETIME
         {%- endset -%}
         
         {% set metadata_dict = fromyaml(yaml_metadata) %}
@@ -380,6 +389,10 @@ ___
                              hashed_columns=hashed_columns,
                              ranked_columns=none) }}
         ```
+
+With `exclude_columns: true`, the hashdiff is built from every column in the source model **except** those listed.
+Always exclude columns that change on every load, such as the load timestamp, otherwise the hashdiff changes every time
+and every record looks like a change. [Read more](macros/stage_macro_configurations.md)
 
 ___
 
@@ -482,59 +495,16 @@ ___
 
 === "Per-model - Variables"
 
-    === "Single Source"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_nk = "CUSTOMER_ID" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.hub(src_pk=src_pk, src_nk=src_nk, src_ldts=src_ldts,
-                           src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Multi Source"
-
-        ```jinja
-        {%- set source_model = ["stg_customer", "stg_orders"] -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_nk = "CUSTOMER_ID" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.hub(src_pk=src_pk, src_nk=src_nk, src_ldts=src_ldts,
-                           src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Composite NK"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_nk = ["CUSTOMER_ID", "CUSTOMER_DOB"] -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.hub(src_pk=src_pk, src_nk=src_nk, src_ldts=src_ldts,
-                           src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Extra columns"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_nk = "CUSTOMER_ID" -%}
-        {%- set src_extra_columns = ["TENANT_ID"] -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.hub(src_pk=src_pk, src_nk=src_nk, src_extra_columns=src_extra_columns,
-                           src_ldts=src_ldts, src_source=src_source,
-                           source_model=source_model) }}
-        ```
+    ```jinja
+    {%- set source_model = "stg_customer" -%}
+    {%- set src_pk = "CUSTOMER_HK" -%}
+    {%- set src_nk = "CUSTOMER_ID" -%}
+    {%- set src_ldts = "LOAD_DATETIME" -%}
+    {%- set src_source = "RECORD_SOURCE" -%}
+    
+    {{ automate_dv.hub(src_pk=src_pk, src_nk=src_nk, src_ldts=src_ldts,
+                       src_source=src_source, source_model=source_model) }}
+    ```
 
 `src_extra_columns` adds columns from the source model to the Hub without changing its loading logic.
 It is optional, and is also accepted by the Link, Non-Historized Link, Satellite, Effectivity Satellite,
@@ -625,46 +595,16 @@ ___
 
 === "Per-model - Variables"
 
-    === "Single Source"
-
-        ```jinja
-        {%- set source_model = "stg_orders" -%}
-        {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
-        {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.link(src_pk=src_pk, src_fk=src_fk, src_ldts=src_ldts,
-                            src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Multi Source"
-
-        ```jinja
-        {%- set source_model = ["stg_orders", "stg_transactions"] -%}
-        {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
-        {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.link(src_pk=src_pk, src_fk=src_fk, src_ldts=src_ldts,
-                            src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Extra columns"
-
-        ```jinja
-        {%- set source_model = "stg_orders" -%}
-        {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
-        {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
-        {%- set src_extra_columns = ["TENANT_ID"] -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.link(src_pk=src_pk, src_fk=src_fk, src_extra_columns=src_extra_columns,
-                            src_ldts=src_ldts, src_source=src_source,
-                            source_model=source_model) }}
-        ```
+    ```jinja
+    {%- set source_model = "stg_orders" -%}
+    {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
+    {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
+    {%- set src_ldts = "LOAD_DATETIME" -%}
+    {%- set src_source = "RECORD_SOURCE" -%}
+    
+    {{ automate_dv.link(src_pk=src_pk, src_fk=src_fk, src_ldts=src_ldts,
+                        src_source=src_source, source_model=source_model) }}
+    ```
 
 ___
 
@@ -745,39 +685,19 @@ ___
 
 === "Per-model - Variables"
 
-    === "Standard"
-
-        ```jinja
-        {%- set source_model = "stg_transactions" -%}
-        {%- set src_pk = "TRANSACTION_HK" -%}
-        {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
-        {%- set src_payload = ["TRANSACTION_NUMBER", "TRANSACTION_DATE", "TYPE", "AMOUNT"] -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.nh_link(src_pk=src_pk, src_fk=src_fk, src_payload=src_payload,
-                               src_eff=src_eff, src_ldts=src_ldts,
-                               src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Extra columns"
-
-        ```jinja
-        {%- set source_model = "stg_transactions" -%}
-        {%- set src_pk = "TRANSACTION_HK" -%}
-        {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
-        {%- set src_payload = ["TRANSACTION_NUMBER", "TRANSACTION_DATE", "TYPE", "AMOUNT"] -%}
-        {%- set src_extra_columns = ["TENANT_ID"] -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.nh_link(src_pk=src_pk, src_fk=src_fk, src_payload=src_payload,
-                               src_extra_columns=src_extra_columns, src_eff=src_eff,
-                               src_ldts=src_ldts, src_source=src_source,
-                               source_model=source_model) }}
-        ```
+    ```jinja
+    {%- set source_model = "stg_transactions" -%}
+    {%- set src_pk = "TRANSACTION_HK" -%}
+    {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
+    {%- set src_payload = ["TRANSACTION_NUMBER", "TRANSACTION_DATE", "TYPE", "AMOUNT"] -%}
+    {%- set src_eff = "EFFECTIVE_FROM" -%}
+    {%- set src_ldts = "LOAD_DATETIME" -%}
+    {%- set src_source = "RECORD_SOURCE" -%}
+    
+    {{ automate_dv.nh_link(src_pk=src_pk, src_fk=src_fk, src_payload=src_payload,
+                           src_eff=src_eff, src_ldts=src_ldts,
+                           src_source=src_source, source_model=source_model) }}
+    ```
 
 !!! note
     `t_link` is a deprecated alias of `nh_link` and logs a deprecation warning when used.
@@ -991,43 +911,9 @@ ___
                            source_model=source_model) }}
         ```
 
-    === "Extra columns"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_hashdiff = "CUSTOMER_HASHDIFF" -%}
-        {%- set src_payload = ["CUSTOMER_NAME", "CUSTOMER_DOB", "CUSTOMER_PHONE"] -%}
-        {%- set src_extra_columns = ["TENANT_ID"] -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.sat(src_pk=src_pk, src_hashdiff=src_hashdiff,
-                           src_payload=src_payload, src_extra_columns=src_extra_columns,
-                           src_eff=src_eff, src_ldts=src_ldts, src_source=src_source,
-                           source_model=source_model) }}
-        ```
-
-    === "Source filter"
-
-        ```jinja
-        {{ config(meta={'apply_source_filter': true}) }}
-
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_hashdiff = "CUSTOMER_HASHDIFF" -%}
-        {%- set src_payload = ["CUSTOMER_NAME", "CUSTOMER_DOB", "CUSTOMER_PHONE"] -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.sat(src_pk=src_pk, src_hashdiff=src_hashdiff,
-                           src_payload=src_payload, src_eff=src_eff,
-                           src_ldts=src_ldts, src_source=src_source, 
-                           source_model=source_model) }}
-        ```
-
+- **Excluding payload columns:** with `exclude_columns: true`, the payload is every column in the source model
+  **except** those listed, and except the columns given in the other parameters (key, hashdiff, effective from,
+  load timestamp and record source).
 - **Hashdiff aliasing** allows you to set an alias for the `HASHDIFF` column.
   [Read more](./best_practises/hashing.md#hashdiff-aliasing)
 - **`src_eff`** is optional. When provided, it is used to order records that share a load timestamp, as well as being
@@ -1143,66 +1029,22 @@ ___
 
 === "Per-model - Variables"
 
-    === "Standard"
-
-        ```jinja
-        {%- set source_model = "stg_orders" -%}
-        {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
-        {%- set src_dfk = ["ORDER_HK"] -%}
-        {%- set src_sfk = "CUSTOMER_HK" -%}
-        {%- set src_start_date = "START_DATE" -%}
-        {%- set src_end_date = "END_DATE" -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.eff_sat(src_pk=src_pk, src_dfk=src_dfk, src_sfk=src_sfk,
-                               src_start_date=src_start_date, src_end_date=src_end_date, 
-                               src_eff=src_eff, src_ldts=src_ldts, src_source=src_source, 
-                               source_model=source_model) }}
-        ```
-
-    === "Auto end-dating"
-
-        ```jinja
-        {{ config(meta={'is_auto_end_dating': true}) }}
-
-        {%- set source_model = "stg_orders" -%}
-        {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
-        {%- set src_dfk = ["ORDER_HK"] -%}
-        {%- set src_sfk = "CUSTOMER_HK" -%}
-        {%- set src_start_date = "START_DATE" -%}
-        {%- set src_end_date = "END_DATE" -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.eff_sat(src_pk=src_pk, src_dfk=src_dfk, src_sfk=src_sfk,
-                               src_start_date=src_start_date, src_end_date=src_end_date, 
-                               src_eff=src_eff, src_ldts=src_ldts, src_source=src_source, 
-                               source_model=source_model) }}
-        ```
-
-    === "Extra columns"
-
-        ```jinja
-        {%- set source_model = "stg_orders" -%}
-        {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
-        {%- set src_dfk = ["ORDER_HK"] -%}
-        {%- set src_sfk = "CUSTOMER_HK" -%}
-        {%- set src_extra_columns = ["TENANT_ID"] -%}
-        {%- set src_start_date = "START_DATE" -%}
-        {%- set src_end_date = "END_DATE" -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.eff_sat(src_pk=src_pk, src_dfk=src_dfk, src_sfk=src_sfk,
-                               src_extra_columns=src_extra_columns,
-                               src_start_date=src_start_date, src_end_date=src_end_date, 
-                               src_eff=src_eff, src_ldts=src_ldts, src_source=src_source, 
-                               source_model=source_model) }}
-        ```
+    ```jinja
+    {%- set source_model = "stg_orders" -%}
+    {%- set src_pk = "CUSTOMER_ORDER_HK" -%}
+    {%- set src_dfk = ["ORDER_HK"] -%}
+    {%- set src_sfk = "CUSTOMER_HK" -%}
+    {%- set src_start_date = "START_DATE" -%}
+    {%- set src_end_date = "END_DATE" -%}
+    {%- set src_eff = "EFFECTIVE_FROM" -%}
+    {%- set src_ldts = "LOAD_DATETIME" -%}
+    {%- set src_source = "RECORD_SOURCE" -%}
+    
+    {{ automate_dv.eff_sat(src_pk=src_pk, src_dfk=src_dfk, src_sfk=src_sfk,
+                           src_start_date=src_start_date, src_end_date=src_end_date, 
+                           src_eff=src_eff, src_ldts=src_ldts, src_source=src_source, 
+                           source_model=source_model) }}
+    ```
 
 `is_auto_end_dating` is a model config and is off by default. When enabled, the Effectivity Satellite closes the
 previous relationship for a driving key when a new one arrives. It can also be set at config level as
@@ -1282,41 +1124,20 @@ ___
 
 === "Per-model - Variables"
 
-    === "Standard"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_cdk = ["CUSTOMER_PHONE"] -%}
-        {%- set src_hashdiff = "CUSTOMER_PHONE_HASHDIFF" -%}
-        {%- set src_payload = ["CUSTOMER_NAME"] -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.ma_sat(src_pk=src_pk, src_cdk=src_cdk, src_hashdiff=src_hashdiff, 
-                              src_payload=src_payload, src_eff=src_eff, src_ldts=src_ldts, 
-                              src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Extra columns"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_cdk = ["CUSTOMER_PHONE"] -%}
-        {%- set src_hashdiff = "CUSTOMER_PHONE_HASHDIFF" -%}
-        {%- set src_payload = ["CUSTOMER_NAME"] -%}
-        {%- set src_extra_columns = ["TENANT_ID"] -%}
-        {%- set src_eff = "EFFECTIVE_FROM" -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.ma_sat(src_pk=src_pk, src_cdk=src_cdk, src_hashdiff=src_hashdiff, 
-                              src_payload=src_payload, src_extra_columns=src_extra_columns,
-                              src_eff=src_eff, src_ldts=src_ldts, src_source=src_source,
-                              source_model=source_model) }}
-        ```
+    ```jinja
+    {%- set source_model = "stg_customer" -%}
+    {%- set src_pk = "CUSTOMER_HK" -%}
+    {%- set src_cdk = ["CUSTOMER_PHONE"] -%}
+    {%- set src_hashdiff = "CUSTOMER_PHONE_HASHDIFF" -%}
+    {%- set src_payload = ["CUSTOMER_NAME"] -%}
+    {%- set src_eff = "EFFECTIVE_FROM" -%}
+    {%- set src_ldts = "LOAD_DATETIME" -%}
+    {%- set src_source = "RECORD_SOURCE" -%}
+    
+    {{ automate_dv.ma_sat(src_pk=src_pk, src_cdk=src_cdk, src_hashdiff=src_hashdiff, 
+                          src_payload=src_payload, src_eff=src_eff, src_ldts=src_ldts, 
+                          src_source=src_source, source_model=source_model) }}
+    ```
 
 `src_eff` is optional for Multi-Active Satellites. When provided, it is selected into the Satellite.
 
@@ -1423,59 +1244,19 @@ ___
 
 === "Per-model - Variables"
 
-    === "Tracking a single satellite"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_satellite = {"SAT_CUSTOMER_DETAILS": {
-                                   "sat_name": {"SATELLITE_NAME": "SATELLITE_NAME_1"},
-                                   "hashdiff": {"HASHDIFF": "CUSTOMER_HASHDIFF"}
-                                }} -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.xts(src_pk=src_pk, src_satellite=src_satellite, src_ldts=src_ldts,
-                           src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Tracking multiple satellites"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_satellite = {"SAT_CUSTOMER_DETAILS": {
-                                   "sat_name": {"SATELLITE_NAME": "SATELLITE_NAME_1"}, 
-                                   "hashdiff": {"HASHDIFF": "CUSTOMER_HASHDIFF"}
-                                 },
-                                 "SAT_CUSTOMER_LOGIN": {
-                                   "sat_name": {"SATELLITE_NAME": "SATELLITE_NAME_2"},
-                                   "hashdiff": {"HASHDIFF": "CUSTOMER_LOGIN_HASHDIFF"}
-                                }} -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.xts(src_pk=src_pk, src_satellite=src_satellite, src_ldts=src_ldts,
-                           src_source=src_source, source_model=source_model) }}
-        ```
-
-    === "Extra columns"
-
-        ```jinja
-        {%- set source_model = "stg_customer" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_satellite = {"SAT_CUSTOMER_DETAILS": {
-                                   "sat_name": {"SATELLITE_NAME": "SATELLITE_NAME_1"},
-                                   "hashdiff": {"HASHDIFF": "CUSTOMER_HASHDIFF"}
-                                }} -%}
-        {%- set src_extra_columns = ["TENANT_ID"] -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.xts(src_pk=src_pk, src_satellite=src_satellite,
-                           src_extra_columns=src_extra_columns, src_ldts=src_ldts,
-                           src_source=src_source, source_model=source_model) }}
-        ```
+    ```jinja
+    {%- set source_model = "stg_customer" -%}
+    {%- set src_pk = "CUSTOMER_HK" -%}
+    {%- set src_satellite = {"SAT_CUSTOMER_DETAILS": {
+                               "sat_name": {"SATELLITE_NAME": "SATELLITE_NAME_1"},
+                               "hashdiff": {"HASHDIFF": "CUSTOMER_HASHDIFF"}
+                            }} -%}
+    {%- set src_ldts = "LOAD_DATETIME" -%}
+    {%- set src_source = "RECORD_SOURCE" -%}
+    
+    {{ automate_dv.xts(src_pk=src_pk, src_satellite=src_satellite, src_ldts=src_ldts,
+                       src_source=src_source, source_model=source_model) }}
+    ```
 
 #### Understanding the `src_satellite` parameter
 
@@ -1563,15 +1344,8 @@ ___
               PK: CUSTOMER_HK
             ldts:
               LDTS: LOAD_DATETIME
-          sat_customer_profile:
-            pk:
-              PK: CUSTOMER_HK
-            ldts:
-              LDTS: LOAD_DATETIME
         stage_tables_ldts:
           stg_customer: LOAD_DATETIME
-          stg_customer_login: LOAD_DATETIME
-          stg_customer_profile: LOAD_DATETIME
         src_ldts: LOAD_DATETIME
         {%- endset -%}
         
@@ -1631,21 +1405,8 @@ ___
             eff_sat_pk: CUSTOMER_ORDER_HK
             eff_sat_end_date: END_DATE
             eff_sat_load_date: LOAD_DATETIME
-          ORDER_PRODUCT:
-            bridge_link_pk: LINK_ORDER_PRODUCT_HK
-            bridge_end_date: EFF_SAT_ORDER_PRODUCT_ENDDATE
-            bridge_load_date: EFF_SAT_ORDER_PRODUCT_LOADDATE
-            link_table: link_order_product
-            link_pk: ORDER_PRODUCT_HK
-            link_fk1: ORDER_HK
-            link_fk2: PRODUCT_HK
-            eff_sat_table: eff_sat_order_product
-            eff_sat_pk: ORDER_PRODUCT_HK
-            eff_sat_end_date: END_DATE
-            eff_sat_load_date: LOAD_DATETIME
         stage_tables_ldts:
           stg_orders: LOAD_DATETIME
-          stg_order_product: LOAD_DATETIME
         {%- endset -%}
 
         {% set metadata_dict = fromyaml(yaml_metadata) %}   
@@ -1721,36 +1482,17 @@ ___
 
 === "Per-model - Variables"
 
-    === "Without Record Source and Load Date/Timestamp"
-
-        ```jinja
-        {{ config(materialized='incremental') }}
-                                                         
-        {%- set source_model = "stg_airports" -%}
-        {%- set src_pk = "CODE" -%}
-        {%- set src_extra_columns = ["NAME", "COMMENTS"] -%}
-        
-        {{ automate_dv.ref_table(src_pk=src_pk, 
-                                 src_extra_columns=src_extra_columns,
-                                 source_model=source_model) }}
-        ```
-
-    === "With Record Source and Load Date/Timestamp"
-
-        ```jinja
-        {{ config(materialized='incremental') }}
-                                                         
-        {%- set source_model = "stg_airports" -%}
-        {%- set src_pk = "CODE" -%}
-        {%- set src_extra_columns = ["NAME", "COMMENTS"] -%}
-        {%- set src_ldts = "LOAD_DATETIME" -%}
-        {%- set src_source = "RECORD_SOURCE" -%}
-        
-        {{ automate_dv.ref_table(src_pk=src_pk, 
-                                 src_extra_columns=src_extra_columns,
-                                 src_ldts=src_ldts, src_source=src_source,
-                                 source_model=source_model) }}
-        ```
+    ```jinja
+    {{ config(materialized='incremental') }}
+                                                     
+    {%- set source_model = "stg_airports" -%}
+    {%- set src_pk = "CODE" -%}
+    {%- set src_extra_columns = ["NAME", "COMMENTS"] -%}
+    
+    {{ automate_dv.ref_table(src_pk=src_pk, 
+                             src_extra_columns=src_extra_columns,
+                             source_model=source_model) }}
+    ```
 
 ___
 
@@ -1825,44 +1567,16 @@ ___
 
 === "Per-model - Variables"
 
-    === "Standard"
+    ```jinja
+    {{ config(materialized='view') }}
 
-        ```jinja
-        {{ config(materialized='view') }}
+    {%- set source_model = "sat_customer_details" -%}
+    {%- set src_pk = "CUSTOMER_HK" -%}
+    {%- set src_latest = "EFFECTIVE_FROM" -%}
 
-        {%- set source_model = "sat_customer_details" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_latest = "EFFECTIVE_FROM" -%}
-
-        {{ automate_dv.lat_sat(src_pk=src_pk, src_latest=src_latest,
-                               source_model=source_model) }}
-        ```
-
-    === "Using Load Datetime"
-
-        ```jinja
-        {{ config(materialized='view') }}
-
-        {%- set source_model = "sat_customer_details" -%}
-        {%- set src_pk = "CUSTOMER_HK" -%}
-        {%- set src_latest = "LOAD_DATETIME" -%}
-
-        {{ automate_dv.lat_sat(src_pk=src_pk, src_latest=src_latest,
-                               source_model=source_model) }}
-        ```
-
-    === "Composite Primary Key"
-
-        ```jinja
-        {{ config(materialized='view') }}
-
-        {%- set source_model = "sat_customer_order_details" -%}
-        {%- set src_pk = ["CUSTOMER_HK", "ORDER_HK"] -%}
-        {%- set src_latest = "EFFECTIVE_FROM" -%}
-
-        {{ automate_dv.lat_sat(src_pk=src_pk, src_latest=src_latest,
-                               source_model=source_model) }}
-        ```
+    {{ automate_dv.lat_sat(src_pk=src_pk, src_latest=src_latest,
+                           source_model=source_model) }}
+    ```
 
 ___
 
