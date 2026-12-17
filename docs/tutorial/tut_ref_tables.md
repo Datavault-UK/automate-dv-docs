@@ -2,8 +2,7 @@ Reference tables are Hub-like structures which are used in Data Vault to store a
 to commonly used data throughout the organisation, usually in reports or business logic.
 
 This is different from a Hub - A hub stores a list of unique values related to a business concept whereas a Reference
-Table
-stores a list of unique values related to non-business concepts.
+Table stores a list of unique values related to non-business concepts.
 
 A few examples of data that might belong in a reference table instead of a Hub include:
 
@@ -14,7 +13,7 @@ A few examples of data that might belong in a reference table instead of a Hub i
 - Calendar dates
 
 It is important to understand that a reference table is not necessarily always the best approach in storing a
-reference to this kind of data, and in some cases it may be more appropriate to model the data as a an attribute on a
+reference to this kind of data, and in some cases it may be more appropriate to model the data as an attribute on a
 Satellite.
 
 This is usually the case when the attribute in question is related to a Hub you have already identified in a model.
@@ -46,6 +45,13 @@ with a Satellite hanging off of it. This provides the means to track the changes
 
 These are less common than Non-historised Reference Tables, as often most reference data is static (unchanging). 
 
+AutomateDV doesn't have a separate macro for Historised Reference Tables. Instead, build them in two parts:
+
+1. The Reference Table itself, using the `ref_table` macro, as shown in this tutorial.
+2. A Satellite hanging off it, using the [sat](tut_satellites.md) macro. Use the Reference Table's code 
+   (e.g. `CODE`) as the Satellite's `src_pk`, and the columns you want to track over time as its `src_payload`. 
+   Remember to add a hashdiff for these columns to your stage, as in the [staging tutorial](tut_staging.md#hashed-columns).
+
 Some examples of Historised Reference data are below:
 
 - Cost Centres - May change with the business as new mergers occur or subsidiaries are sold 
@@ -60,7 +66,7 @@ Some examples of Historised Reference data are below:
 ### Structure
 
 Reference Tables are very diverse in their schemas and structures as they depend heavily on the kind of 
-of references being stored. AutomateDV implements a very generic approach to Reference tables, allowing as much flexibility to the user as possible.
+references being stored. AutomateDV implements a very generic approach to Reference tables, allowing as much flexibility to the user as possible.
 
 #### Primary Key (src_pk)
 
@@ -90,8 +96,8 @@ This is non-standard in Reference Tables and therefore this parameter is optiona
 The source for the record. This can be a code which is assigned to a source name in an external lookup table, 
 or a string directly naming the source system.
 
-(i.e. `1` from the [staging section](tut_staging.md#adding-the-metadata), 
-which is the code for `stg_customer`)
+(i.e. `1` from the [staging section](tut_staging.md#derived-columns), 
+which is the code for the `raw_orders` source)
 
 This is non-standard in Reference Tables and therefore this parameter is optional.
 
@@ -121,11 +127,11 @@ Let's look at the metadata we need to provide to the [ref_table macro](../macros
 
 We provide the column names which we would like to select from the staging area (`source_model`).
 
-Using the Airport example from earlier:
+Using the Airport example from earlier, with our airport data staged in a model called `stg_airports`:
 
 | Parameter         | Value                |
 |-------------------|----------------------|
-| source_model      | 'v_stg_flights'      |
+| source_model      | 'stg_airports'     |
 | src_pk            | 'CODE'               |
 | src_extra_columns | ['NAME', 'COMMENTS'] |
 
@@ -137,7 +143,7 @@ When we provide the metadata above, our model should look like the following:
     ```jinja
     {{ config(materialized='incremental') }}
                                                      
-    {%- set source_model = 'v_stg_flights'           -%}
+    {%- set source_model = 'stg_airports'          -%}
     {%- set src_pk = 'CODE'                          -%}
     {%- set src_extra_columns = ['NAME', 'COMMENTS'] -%}
     

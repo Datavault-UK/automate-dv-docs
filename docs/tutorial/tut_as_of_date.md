@@ -1,5 +1,10 @@
 An As of Date table contains a single column of dates used to construct the history in tables like PITs and Bridges. 
 
+!!! note
+    The [PIT](tut_point_in_time.md) and [Bridge](tut_bridges.md) macros, which use As of Date tables, are deprecated 
+    since AutomateDV v0.11.0 and will be replaced by improved versions in a future release. 
+    As of Date tables themselves are just dbt models, and aren't affected.
+
 The date range and the date interval size is often informed by the current reporting period and can be changed on the fly.
 An example of a usual date range could be all dates from the last 3 months.
 
@@ -61,11 +66,16 @@ run the dbt model again.
 
 Let's look at the metadata we need to provide to the As of Dates template.
 
-| Parameter      | Value                               | 
-|----------------|-------------------------------------|
-| datepart       | day                                 | 
-| start_date     | to_date('2021/01/01', 'yyyy/mm/dd') |
-| end_date       | to_date('2021/04/01', 'yyyy/mm/dd') |
+| Parameter      | Value                        | 
+|----------------|------------------------------|
+| datepart       | day                          | 
+| start_date     | CAST('2021-01-01' AS DATE)   |
+| end_date       | CAST('2021-04-01' AS DATE)   |
+
+!!! tip "Why CAST?"
+    `CAST('2021-01-01' AS DATE)` is standard SQL and works on all platforms AutomateDV supports. 
+    Be careful with platform-specific functions such as `TO_DATE()`: their format strings differ between platforms, 
+    and on some platforms `mm` means minutes, not months.
 
 When we provide the metadata above, our model should look like the following:
 
@@ -75,8 +85,8 @@ When we provide the metadata above, our model should look like the following:
     {{ config(materialized='table') }}
     
     {%- set datepart = "day" -%}
-    {%- set start_date = "TO_DATE('2021/01/01', 'yyyy/mm/dd')" -%}
-    {%- set end_date = "TO_DATE('2021/04/01', 'yyyy/mm/dd')" -%}
+    {%- set start_date = "CAST('2021-01-01' AS DATE)" -%}
+    {%- set end_date = "CAST('2021-04-01' AS DATE)" -%}
     
     WITH as_of_date AS (
         {{ dbt_utils.date_spine(datepart=datepart, 

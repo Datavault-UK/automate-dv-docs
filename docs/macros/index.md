@@ -1216,7 +1216,7 @@ This is extremely useful when a payload is composed of many columns, and you do 
 
 ```yaml
 {%- set yaml_metadata -%}
-source_model: v_stg_orders
+source_model: stg_orders
 src_pk: CUSTOMER_HK
 src_hashdiff: CUSTOMER_HASHDIFF
 src_payload:

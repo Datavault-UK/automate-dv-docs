@@ -1,3 +1,10 @@
+!!! warning
+    **Deprecated since v0.11.0**
+
+    The **bridge()** macro is deprecated, and logs a warning when used. It is not currently fit-for-purpose and needs significant 
+    usability and performance improvements, as well as a design overhaul. An improved implementation will be released in a 
+    future version of AutomateDV, and this tutorial will be updated to match. [Read more](../macros/index.md#bridge)
+
 Bridge tables are query assistant tables that are part of the Business Vault. Similar to PIT tables, their purpose is
 to improve performance of queries on the Raw Data Vault by reducing the number of required joins for such queries to 
 simple equi-joins. A Bridge table spans across a Hub and one or more associated Links. 
@@ -5,11 +12,20 @@ simple equi-joins. A Bridge table spans across a Hub and one or more associated 
 This means that it is essentially a specialised form of Link table, containing hash keys from the Hub and the Links its spans. 
 It does not contain information from Satellites, however, it may contain computations and aggregations (according to grain) to increase 
 query performance upstream when creating virtualised data marts. Bridge tables provide a timeline for valid sets of 
-Hub and Link relationships for a given set of dates described in an [As of Date table](../macros/index.md#as-of-date-table-structures).
+Hub and Link relationships for a given set of dates described in an [As of Date table](tut_as_of_date.md).
 
 Below, is a diagram showing Effectivity Satellites, Hubs and Links which would be spanned by a Bridge table:
 
 ![alt text](../assets/images/bridge_diagram.png "A basic bridge table model for a Hub and two Links")
+
+!!! note "Effectivity Satellites and end dates"
+    A Bridge uses the end dates in each Link's Effectivity Satellite to work out which relationships were valid on each date. 
+    If your source data doesn't provide end dates, we strongly recommend enabling 
+    [auto end-dating](tut_eff_satellites.md#auto-end-dating) on these Effectivity Satellites.
+
+    In this tutorial, `EFF_SAT_CUSTOMER_ORDER` is the `eff_sat_customer_order` model from the 
+    [Effectivity Satellites tutorial](tut_eff_satellites.md). The `ORDER_PRODUCT` Link and Effectivity Satellite 
+    are built in the same way, from a stage of order lines which our orders feed doesn't include.
 
 ### Structure
 
@@ -67,35 +83,35 @@ Let's look at the metadata we need to provide to the [bridge](../macros/index.md
 | Parameter         | Value                                                                    |
 |-------------------|--------------------------------------------------------------------------|
 | source_model      | hub_customer                                                             |
-| src_pk            | CUSTOMER_PK                                                              |
+| src_pk            | CUSTOMER_HK                                                              |
 | src_ldts          | LOAD_DATETIME                                                            |
 | as_of_dates_table | AS_OF_DATE                                                               |
-| satellites        | {'CUSTOMER_ORDER':                                                       |
-|                   | &emsp;&emsp;{'bridge_link_pk': 'LINK_CUSTOMER_ORDER_PK',                 |
+| bridge_walk       | {'CUSTOMER_ORDER':                                                       |
+|                   | &emsp;&emsp;{'bridge_link_pk': 'LINK_CUSTOMER_ORDER_HK',                 |
 |                   | &emsp;&emsp;&nbsp;'bridge_end_date': 'EFF_SAT_CUSTOMER_ORDER_ENDDATE',   |
 |                   | &emsp;&emsp;&nbsp;'bridge_load_date': 'EFF_SAT_CUSTOMER_ORDER_LOADDATE', |
 |                   | &emsp;&emsp;&nbsp;'link_table': 'LINK_CUSTOMER_ORDER',                   |
-|                   | &emsp;&emsp;&nbsp;'link_pk': 'CUSTOMER_ORDER_PK',                        |
-|                   | &emsp;&emsp;&nbsp;'link_fk1': 'CUSTOMER_FK',                             |
-|                   | &emsp;&emsp;&nbsp;'link_fk2': 'ORDER_FK',                                |
+|                   | &emsp;&emsp;&nbsp;'link_pk': 'CUSTOMER_ORDER_HK',                        |
+|                   | &emsp;&emsp;&nbsp;'link_fk1': 'CUSTOMER_HK',                             |
+|                   | &emsp;&emsp;&nbsp;'link_fk2': 'ORDER_HK',                                |
 |                   | &emsp;&emsp;&nbsp;'eff_sat_table': 'EFF_SAT_CUSTOMER_ORDER',             |
-|                   | &emsp;&emsp;&nbsp;'eff_sat_pk': 'CUSTOMER_ORDER_PK',                     |
+|                   | &emsp;&emsp;&nbsp;'eff_sat_pk': 'CUSTOMER_ORDER_HK',                     |
 |                   | &emsp;&emsp;&nbsp;'eff_sat_end_date': 'END_DATE',                        |
 |                   | &emsp;&emsp;&nbsp;'eff_sat_load_date': 'LOAD_DATETIME'},                 |
 |                   | &nbsp;'ORDER_PRODUCT':                                                   |
-|                   | &emsp;&emsp;{'bridge_link_pk': 'LINK_ORDER_PRODUCT_PK',                  |
+|                   | &emsp;&emsp;{'bridge_link_pk': 'LINK_ORDER_PRODUCT_HK',                  |
 |                   | &emsp;&emsp;&nbsp;'bridge_end_date': 'EFF_SAT_ORDER_PRODUCT_ENDDATE',    |
 |                   | &emsp;&emsp;&nbsp;'bridge_load_date': 'EFF_SAT_ORDER_PRODUCT_LOADDATE',  |
 |                   | &emsp;&emsp;&nbsp;'link_table': 'LINK_ORDER_PRODUCT',                    |
-|                   | &emsp;&emsp;&nbsp;'link_pk': 'ORDER_PRODUCT_PK',                         |
-|                   | &emsp;&emsp;&nbsp;'link_fk1': 'ORDER_FK',                                |
-|                   | &emsp;&emsp;&nbsp;'link_fk2': 'PRODUCT_FK',                              |
+|                   | &emsp;&emsp;&nbsp;'link_pk': 'ORDER_PRODUCT_HK',                         |
+|                   | &emsp;&emsp;&nbsp;'link_fk1': 'ORDER_HK',                                |
+|                   | &emsp;&emsp;&nbsp;'link_fk2': 'PRODUCT_HK',                              |
 |                   | &emsp;&emsp;&nbsp;'eff_sat_table': 'EFF_SAT_ORDER_PRODUCT',              |
-|                   | &emsp;&emsp;&nbsp;'eff_sat_pk': 'ORDER_PRODUCT_PK',                      |
+|                   | &emsp;&emsp;&nbsp;'eff_sat_pk': 'ORDER_PRODUCT_HK',                      |
 |                   | &emsp;&emsp;&nbsp;'eff_sat_end_date': 'END_DATE',                        |
 |                   | &emsp;&emsp;&nbsp;'eff_sat_load_date': 'LOAD_DATETIME'}}                 |
 | stage_tables_ldts | {'STG_CUSTOMER_ORDER': 'LOAD_DATETIME',                                  |
-|                   | &nbsp;'STG_CUSTOMER_PRODUCT': 'LOAD_DATETIME'}                           |
+|                   | &nbsp;'STG_ORDER_PRODUCT': 'LOAD_DATETIME'}                              |
 
 
 #### Source table
@@ -104,7 +120,7 @@ Here we will define the metadata for the source_model. We will use the `HUB_CUST
 
 === "bridge_customer_order.sql"
 
-    ```yaml
+    ```jinja
     {%- set yaml_metadata -%}
     source_model: hub_customer
     ...
@@ -115,16 +131,16 @@ Here we will define the metadata for the source_model. We will use the `HUB_CUST
 Next we need to choose which source columns we will use in our `BRIDGE_CUSTOMER_ORDER`:
 
 1. The primary key of the parent Hub, which is a hashed natural key. 
-The `CUSTOMER_PK` we created earlier in the [Hub](tut_hubs.md) section will be used for `BRIDGE_CUSTOMER_ORDER` as the origin Primary Key.
+The `CUSTOMER_HK` we created earlier in the [Hub](tut_hubs.md) section will be used for `BRIDGE_CUSTOMER_ORDER` as the origin Primary Key.
 
-2. `LOAD_DATETIME` column which represents the load date timestamp the `CUSTOMER_PK` is valid for.
+2. The `LOAD_DATETIME` column of the Hub, which represents the load date timestamp the `CUSTOMER_HK` is valid for.
 
 === "bridge_customer_order.sql"
 
-    ```yaml hl_lines="3 4"
+    ```jinja hl_lines="3 4"
     {%- set yaml_metadata -%}
     source_model: hub_customer
-    src_pk: CUSTOMER_PK
+    src_pk: CUSTOMER_HK
     src_ldts: LOAD_DATETIME
     ...
     ```
@@ -138,10 +154,10 @@ Here we name our As of Date table `AS_OF_DATE`.
 
 === "bridge_customer_order.sql"
 
-    ```yaml hl_lines="5"
+    ```jinja hl_lines="5"
     {%- set yaml_metadata -%}
     source_model: hub_customer
-    src_pk: CUSTOMER_PK
+    src_pk: CUSTOMER_HK
     src_ldts: LOAD_DATETIME
     as_of_dates_table: AS_OF_DATE
     ...
@@ -153,54 +169,54 @@ Finally, we need to choose which Links to incorporate in our `BRIDGE_CUSTOMER_OR
 
 Below there are described the different Bridge aliases, Links table and column names, Effectivity Satellite table and column names associated with one of the Link - Effectivity Satellite pair (`CUSTOMER_ORDER`).
 
-1. The `LINK_CUSTOMER_ORDER_PK` will be the alias for the Primary Key column of the `LINK_CUSTOMER_ORDER` Link inside the `BRIDGE_CUSTOMER_ORDER` tables.
-2. The `EFF_SAT_CUSTOMER_ORDER_ENDDATE` is the Bridge alias for the `END_DATE` column of `LINK_CUSTOMER_ORDER` Link.
-3. The `EFF_SAT_CUSTOMER_ORDER_LOADDATE` is the Bridge alias for the `LOAD_DATE` column of `LINK_CUSTOMER_ORDER` Link.
+1. The `LINK_CUSTOMER_ORDER_HK` will be the alias for the Primary Key column of the `LINK_CUSTOMER_ORDER` Link inside the `BRIDGE_CUSTOMER_ORDER` tables.
+2. The `EFF_SAT_CUSTOMER_ORDER_ENDDATE` is the Bridge alias for the `END_DATE` column of the `EFF_SAT_CUSTOMER_ORDER` Effectivity Satellite.
+3. The `EFF_SAT_CUSTOMER_ORDER_LOADDATE` is the Bridge alias for the `LOAD_DATETIME` column of the `EFF_SAT_CUSTOMER_ORDER` Effectivity Satellite.
 4. The full table name of the Link connecting the _Customer_ and _Order_ Hubs is `LINK_CUSTOMER_ORDER`.
-5. The name of the Primary Key column of `LINK_CUSTOMER_ORDER` is `CUSTOMER_ORDER_PK`.   
-6. The first Foreign Key is `CUSTOMER_FK`.
-7. The second Foreign Key is `ORDER_FK`.
+5. The name of the Primary Key column of `LINK_CUSTOMER_ORDER` is `CUSTOMER_ORDER_HK`.   
+6. The first Foreign Key is `CUSTOMER_HK`.
+7. The second Foreign Key is `ORDER_HK`.
 8. The full table name of the associated Effectivity Satellite is `EFF_SAT_CUSTOMER_ORDER`.
-9. The Primary Key of the `EFF_SAT_CUSTOMER_ORDER` table is the same as of the parent link: `CUSTOMER_ORDER_PK`
+9. The Primary Key of the `EFF_SAT_CUSTOMER_ORDER` table is the same as of the parent link: `CUSTOMER_ORDER_HK`
 10. The name of the column inside the `EFF_SAT_CUSTOMER_ORDER` table describing the timestamp when a `CUSTOMER_ORDER` relationship ended is `END_DATE`.  
-11. The name of the column inside the `EFF_SAT_CUSTOMER_ORDER` table recording the load date/timestamp of a `CUSTOMER_ORDER` relationship is `LOAD_DATE`.
+11. The name of the column inside the `EFF_SAT_CUSTOMER_ORDER` table recording the load date/timestamp of a `CUSTOMER_ORDER` relationship is `LOAD_DATETIME`.
 
 In a similar fashion, continue defining the different aliases for the `ORDER_PRODUCT` Link and Effectivity Satellite columns. 
 
-The dbt_project.yml below only defines two Link relationships but to add others you would follow the same method inside 
-the `bridge_walk` metadata. For instance, it can be seen where the `PRODUCT_COMPONENT` relationship metadata would begin.
+The model below only defines two Link relationships, but to add others you would follow the same method inside 
+the `bridge_walk` metadata, adding one entry per Link.
 
 === "bridge_customer_order.sql"
 
-    ```yaml hl_lines="6-30"
+    ```jinja hl_lines="6-30"
     {%- set yaml_metadata -%}
     source_model: hub_customer
-    src_pk: CUSTOMER_PK
+    src_pk: CUSTOMER_HK
     src_ldts: LOAD_DATETIME
     as_of_dates_table: AS_OF_DATE
     bridge_walk:
       CUSTOMER_ORDER:
-        bridge_link_pk: LINK_CUSTOMER_ORDER_PK
+        bridge_link_pk: LINK_CUSTOMER_ORDER_HK
         bridge_end_date: EFF_SAT_CUSTOMER_ORDER_ENDDATE
         bridge_load_date: EFF_SAT_CUSTOMER_ORDER_LOADDATE
         link_table: LINK_CUSTOMER_ORDER
-        link_pk: CUSTOMER_ORDER_PK
-        link_fk1: CUSTOMER_FK
-        link_fk2: ORDER_FK
+        link_pk: CUSTOMER_ORDER_HK
+        link_fk1: CUSTOMER_HK
+        link_fk2: ORDER_HK
         eff_sat_table: EFF_SAT_CUSTOMER_ORDER
-        eff_sat_pk: CUSTOMER_ORDER_PK
+        eff_sat_pk: CUSTOMER_ORDER_HK
         eff_sat_end_date: END_DATE
         eff_sat_load_date: LOAD_DATETIME
       ORDER_PRODUCT:
-        bridge_link_pk: LINK_ORDER_PRODUCT_PK
+        bridge_link_pk: LINK_ORDER_PRODUCT_HK
         bridge_end_date: EFF_SAT_ORDER_PRODUCT_ENDDATE
         bridge_load_date: EFF_SAT_ORDER_PRODUCT_LOADDATE
         link_table: LINK_ORDER_PRODUCT
-        link_pk: ORDER_PRODUCT_PK
-        link_fk1: ORDER_FK
-        link_fk2: PRODUCT_FK
+        link_pk: ORDER_PRODUCT_HK
+        link_fk1: ORDER_HK
+        link_fk2: PRODUCT_HK
         eff_sat_table: EFF_SAT_ORDER_PRODUCT
-        eff_sat_pk: ORDER_PRODUCT_PK
+        eff_sat_pk: ORDER_PRODUCT_HK
         eff_sat_end_date: END_DATE
         eff_sat_load_date: LOAD_DATETIME
     ...
@@ -212,78 +228,78 @@ Finally, we add the Links & Effectivity Satellites stage table names and their L
 
 === "bridge_customer_order.sql"
 
-    ```yaml hl_lines="31-33"
+    ```jinja hl_lines="31-33"
     {%- set yaml_metadata -%}
     source_model: hub_customer
-    src_pk: CUSTOMER_PK
+    src_pk: CUSTOMER_HK
     src_ldts: LOAD_DATETIME
     as_of_dates_table: AS_OF_DATE
     bridge_walk:
       CUSTOMER_ORDER:
-        bridge_link_pk: LINK_CUSTOMER_ORDER_PK
+        bridge_link_pk: LINK_CUSTOMER_ORDER_HK
         bridge_end_date: EFF_SAT_CUSTOMER_ORDER_ENDDATE
         bridge_load_date: EFF_SAT_CUSTOMER_ORDER_LOADDATE
         link_table: LINK_CUSTOMER_ORDER
-        link_pk: CUSTOMER_ORDER_PK
-        link_fk1: CUSTOMER_FK
-        link_fk2: ORDER_FK
+        link_pk: CUSTOMER_ORDER_HK
+        link_fk1: CUSTOMER_HK
+        link_fk2: ORDER_HK
         eff_sat_table: EFF_SAT_CUSTOMER_ORDER
-        eff_sat_pk: CUSTOMER_ORDER_PK
+        eff_sat_pk: CUSTOMER_ORDER_HK
         eff_sat_end_date: END_DATE
         eff_sat_load_date: LOAD_DATETIME
       ORDER_PRODUCT:
-        bridge_link_pk: LINK_ORDER_PRODUCT_PK
+        bridge_link_pk: LINK_ORDER_PRODUCT_HK
         bridge_end_date: EFF_SAT_ORDER_PRODUCT_ENDDATE
         bridge_load_date: EFF_SAT_ORDER_PRODUCT_LOADDATE
         link_table: LINK_ORDER_PRODUCT
-        link_pk: ORDER_PRODUCT_PK
-        link_fk1: ORDER_FK
-        link_fk2: PRODUCT_FK
+        link_pk: ORDER_PRODUCT_HK
+        link_fk1: ORDER_HK
+        link_fk2: PRODUCT_HK
         eff_sat_table: EFF_SAT_ORDER_PRODUCT
-        eff_sat_pk: ORDER_PRODUCT_PK
+        eff_sat_pk: ORDER_PRODUCT_HK
         eff_sat_end_date: END_DATE
         eff_sat_load_date: LOAD_DATETIME
     stage_tables_ldts:
-        STG_CUSTOMER_ORDER: LOAD_DATETIME
-        STG_ORDER_PRODUCT: LOAD_DATETIME
-    {%- endset -%} 
+      STG_CUSTOMER_ORDER: LOAD_DATETIME
+      STG_ORDER_PRODUCT: LOAD_DATETIME
+    {%- endset -%}
     ```
 
 In the end, our model should look like the following: 
 
 === "bridge_customer_order.sql"
 
-    ```yaml
+    ```jinja
     {{ config(materialized="bridge_incremental") }}
 
     {%- set yaml_metadata -%}
     source_model: hub_customer
-    src_pk: CUSTOMER_PK
+    src_pk: CUSTOMER_HK
     src_ldts: LOAD_DATETIME
     as_of_dates_table: AS_OF_DATE
     bridge_walk:
       CUSTOMER_ORDER:
-        bridge_link_pk: LINK_CUSTOMER_ORDER_PK
+        bridge_link_pk: LINK_CUSTOMER_ORDER_HK
         bridge_end_date: EFF_SAT_CUSTOMER_ORDER_ENDDATE
         bridge_load_date: EFF_SAT_CUSTOMER_ORDER_LOADDATE
         link_table: LINK_CUSTOMER_ORDER
-        link_pk: CUSTOMER_ORDER_PK
-        link_fk1: CUSTOMER_FK
-        link_fk2: ORDER_FK
+        link_pk: CUSTOMER_ORDER_HK
+        link_fk1: CUSTOMER_HK
+        link_fk2: ORDER_HK
         eff_sat_table: EFF_SAT_CUSTOMER_ORDER
-        eff_sat_pk: CUSTOMER_ORDER_PK
+        eff_sat_pk: CUSTOMER_ORDER_HK
         eff_sat_end_date: END_DATE
         eff_sat_load_date: LOAD_DATETIME
       ORDER_PRODUCT:
-        bridge_link_pk: LINK_ORDER_PRODUCT_PK
+        bridge_link_pk: LINK_ORDER_PRODUCT_HK
         bridge_end_date: EFF_SAT_ORDER_PRODUCT_ENDDATE
         bridge_load_date: EFF_SAT_ORDER_PRODUCT_LOADDATE
         link_table: LINK_ORDER_PRODUCT
-        link_pk: ORDER_PRODUCT_PK
-        link_fk1: ORDER_FK
-        link_fk2: PRODUCT_FK
+        link_pk: ORDER_PRODUCT_HK
+        link_fk1: ORDER_HK
+        link_fk2: PRODUCT_HK
         eff_sat_table: EFF_SAT_ORDER_PRODUCT
-        eff_sat_pk: ORDER_PRODUCT_PK
+        eff_sat_pk: ORDER_PRODUCT_HK
         eff_sat_end_date: END_DATE
         eff_sat_load_date: LOAD_DATETIME
     stage_tables_ldts:
@@ -315,11 +331,11 @@ In order to finalise the creation of the `bridge_customer_order` table we use th
 
 The resulting Bridge table should look like this:
 
-| CUSTOMER_PK | AS_OF_DATE              | LINK_CUSTOMER_ORDER_PK | LINK_ORDER_PRODUCT_PK |
+| CUSTOMER_HK | AS_OF_DATE              | LINK_CUSTOMER_ORDER_HK | LINK_ORDER_PRODUCT_HK |
 |-------------|-------------------------|------------------------|-----------------------|
-| ED5984...   | 2018-06-01 00:00:00.000 | A77BA1...              | 8A2CQA...             |
+| B8C37E...   | 2018-06-01 00:00:00.000 | 72A160...              | 8A2C0A...             |
 | .           | .                       | .                      | .                     |
 | .           | .                       | .                      | .                     |
-| M67Y0U...   | 2018-06-01 12:00:00.000 | 1FA79C...              | BH5674...             |
+| FED333...   | 2018-06-01 12:00:00.000 | 1CE6A9...              | B45674...             |
 
 --8<-- "includes/abbreviations.md"

@@ -25,8 +25,12 @@ A load date or load date timestamp. This identifies when the record was first lo
 The source for the record. This can be a code which is assigned to a source name in an external lookup table, 
 or a string directly naming the source system.
 
-(i.e. `1` from the [staging section](tut_staging.md#adding-the-metadata), 
-which is the code for `stg_customer`)
+(i.e. `1` from the [staging section](tut_staging.md#derived-columns), 
+which is the code for the `raw_orders` source)
+
+#### Extra Columns (src_extra_columns) - optional
+Any additional columns from the stage which you would like to carry into the Link. This parameter is optional and 
+isn't needed for this tutorial. [Read more](../macros/index.md#link)
 
 ### Creating Link models
 
@@ -57,9 +61,9 @@ staging layer which map to them:
 
 | Parameter    | Value                 |
 |--------------|-----------------------|
-| source_model | v_stg_orders          |
+| source_model | stg_orders          |
 | src_pk       | CUSTOMER_ORDER_HK     |
-| src_fk       | CUSTOMER_ID, ORDER_ID |
+| src_fk       | CUSTOMER_HK, ORDER_HK |
 | src_ldts     | LOAD_DATETIME         |
 | src_source   | RECORD_SOURCE         |
 
@@ -70,7 +74,7 @@ When we provide the metadata above, our model should look like the following:
     ```jinja
     {{ config(materialized='incremental')         }}
     
-    {%- set source_model = "v_stg_orders"        -%}
+    {%- set source_model = "stg_orders"        -%}
     {%- set src_pk = "CUSTOMER_ORDER_HK"         -%}
     {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"] -%}
     {%- set src_ldts = "LOAD_DATETIME"           -%}
@@ -91,21 +95,22 @@ With our metadata provided and our model complete, we can run dbt to create our 
 
 The resulting Link table will look like this:
 
-| CUSTOMER_ORDER_HK | CUSTOMER_HK | ORDER_HK  | LOAD_DATETIME           | SOURCE |
-|-------------------|-------------|-----------|-------------------------|--------|
-| 72A160...         | B8C37E...   | D89F3A... | 1993-01-01 00:00:00.000 | 1      |
-| .                 | .           | .         | .                       | 1      |
-| .                 | .           | .         | .                       | 1      |
-| 1CE6A9...         | FED333...   | D78382... | 1993-01-01 00:00:00.000 | 1      |
+| CUSTOMER_ORDER_HK | CUSTOMER_HK | ORDER_HK  | LOAD_DATETIME           | RECORD_SOURCE |
+|-------------------|-------------|-----------|-------------------------|---------------|
+| 72A160...         | B8C37E...   | A43F2E... | 1993-01-01 00:00:00.000 | 1             |
+| .                 | .           | .         | .                       | 1             |
+| .                 | .           | .         | .                       | 1             |
+| 1CE6A9...         | FED333...   | 5C1D9B... | 1993-01-01 00:00:00.000 | 1             |
 
 ### Loading links from multiple sources
 
 In some cases, we may need to load Links from multiple sources, instead of a single source as we have seen so far.
-This may be because we have multiple source staging tables, each of which contains a natural key for the Link. 
-This would require multiple feeds into one table: dbt prefers one feed, 
-so we perform a union operation on the separate sources together and load them as one. 
+This may be because we have multiple source staging tables, each of which contains the same relationship between 
+our business entities (here, which customer placed which order). 
+A dbt model builds exactly one table, so rather than loading the Link once per source, 
+we perform a union operation on the separate sources together and load them as one. 
 
-The data can and should be combined because these records have a truly identical key (same business meaning).
+The data can and should be combined because these records have truly identical keys (same business meaning).
 The `link` macro will perform a union operation to combine the tables using that key, and create a link containing
 a complete record set.
 
@@ -115,7 +120,7 @@ will handle the rest:
 
 !!! warning "Important"
 
-    If your primary key and natural key columns have different names across the different
+    If your primary key and foreign key columns have different names across the different
     tables, they will need to be aliased to the same name in the respective staging layers 
     via a `derived column` configuration, using the [stage](../macros/index.md#stage) macro in the staging layer.
 
@@ -126,9 +131,9 @@ will handle the rest:
     ```jinja hl_lines="3-5"
     {{ config(materialized='incremental') }}
     
-    {%- set source_model = ["v_stg_orders_web",   
-                            "v_stg_orders_crm",   
-                            "v_stg_orders_sap"]   -%}
+    {%- set source_model = ["stg_orders_web",   
+                            "stg_orders_crm",   
+                            "stg_orders_sap"]   -%}
     
     {%- set src_pk = "CUSTOMER_ORDER_HK"          -%}
     {%- set src_fk = ["CUSTOMER_HK", "ORDER_HK"]  -%}
@@ -144,9 +149,9 @@ will handle the rest:
     ```jinja
     {%- set yaml_metadata -%}
     source_model: 
-      - v_stg_orders_web
-      - v_stg_orders_crm
-      - v_stg_orders_sap
+      - stg_orders_web
+      - stg_orders_crm
+      - stg_orders_sap
     src_pk: CUSTOMER_ORDER_HK
     src_fk: 
       - CUSTOMER_HK

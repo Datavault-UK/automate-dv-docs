@@ -25,8 +25,13 @@ A load date or load date timestamp. This identifies when the record was first lo
 #### Record Source (src_source)
 The source for the record. This can be a code which is assigned to a source name in an external lookup table, 
 or a string directly naming the source system.
-(i.e. `1` from the [staging section](tut_staging.md#adding-the-metadata), 
-which is the code for `stg_customer`)
+(i.e. `1` from the [staging section](tut_staging.md#derived-columns), 
+which is the code for the `raw_orders` source)
+
+#### Extra Columns (src_extra_columns) - optional
+Any additional columns from the stage which you would like to carry into the Hub, such as a tenant ID or a 
+batch ID. This parameter is optional and isn't needed for this tutorial. 
+[Read more](../macros/index.md#hub)
 
 ### Creating Hub models
 
@@ -57,7 +62,7 @@ staging layer which map to them:
 
 | Parameter    | Value         |
 |--------------|---------------|
-| source_model | v_stg_orders  |
+| source_model | stg_orders  |
 | src_pk       | CUSTOMER_HK   |
 | src_nk       | CUSTOMER_ID   |
 | src_ldts     | LOAD_DATETIME |
@@ -70,7 +75,7 @@ When we provide the metadata above, our model should look like the following:
     ```jinja
     {{ config(materialized='incremental')    }}
     
-    {%- set source_model = "v_stg_orders"   -%}
+    {%- set source_model = "stg_orders"   -%}
     {%- set src_pk = "CUSTOMER_HK"          -%}
     {%- set src_nk = "CUSTOMER_ID"          -%}
     {%- set src_ldts = "LOAD_DATETIME"      -%}
@@ -91,19 +96,19 @@ With our metadata provided and our model complete, we can run dbt to create our 
 
 The resulting Hub table will look like this:
 
-| CUSTOMER_HK | CUSTOMER_ID | LOAD_DATETIME           | SOURCE |
-|-------------|-------------|-------------------------|--------|
-| B8C37E...   | 1001        | 1993-01-01 00:00:00.000 | 1      |
-| .           | .           | .                       | 1      |
-| .           | .           | .                       | 1      |
-| FED333...   | 1004        | 1993-01-01 00:00:00.000 | 1      |
+| CUSTOMER_HK | CUSTOMER_ID | LOAD_DATETIME           | RECORD_SOURCE |
+|-------------|-------------|-------------------------|---------------|
+| B8C37E...   | 1001        | 1993-01-01 00:00:00.000 | 1             |
+| .           | .           | .                       | 1             |
+| .           | .           | .                       | 1             |
+| FED333...   | 1004        | 1993-01-01 00:00:00.000 | 1             |
 
 ### Loading hubs from multiple sources
 
 In some cases, we may need to load Hubs from multiple sources, instead of a single source as we have seen so far.
 This may be because we have multiple source staging tables, each of which contains a natural key for the Hub. 
-This would require multiple feeds into one table: dbt prefers one feed, 
-so we perform a union operation on the separate sources together and load them as one. 
+A dbt model builds exactly one table, so rather than loading the Hub once per source, 
+we perform a union operation on the separate sources together and load them as one. 
 
 The data can and should be combined because these records have a truly identical key (same business meaning).
 The `hub` macro will perform a union operation to combine the tables using that key, and create a Hub containing
@@ -123,13 +128,11 @@ will handle the rest:
 
 === "Variable Metadata approach"
     ```jinja hl_lines="3-5"
-    
-    
     {{ config(materialized='incremental') }}
     
-    {%- set source_model = ["v_stg_orders_web", 
-                            "v_stg_orders_crm", 
-                            "v_stg_orders_sap"]   -%}
+    {%- set source_model = ["stg_orders_web", 
+                            "stg_orders_crm", 
+                            "stg_orders_sap"]   -%}
     
     {%- set src_pk = "CUSTOMER_HK"                -%}
     {%- set src_nk = "CUSTOMER_ID"                -%}
@@ -145,9 +148,9 @@ will handle the rest:
     ```jinja hl_lines="2-5"
     {%- set yaml_metadata -%}
     source_model: 
-        - v_stg_orders_web
-        - v_stg_orders_crm
-        - v_stg_orders_sap
+        - stg_orders_web
+        - stg_orders_crm
+        - stg_orders_sap
     src_pk: CUSTOMER_HK
     src_nk: CUSTOMER_ID
     src_ldts: LOAD_DATETIME
@@ -159,7 +162,7 @@ will handle the rest:
     {{ automate_dv.hub(src_pk=metadata_dict["src_pk"],
                        src_nk=metadata_dict["src_nk"], 
                        src_ldts=metadata_dict["src_ldts"],
-                       src_source=metadata_dict["src_ldts"],
+                       src_source=metadata_dict["src_source"],
                        source_model=metadata_dict["source_model"]) }}
     ```
 

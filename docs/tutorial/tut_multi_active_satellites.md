@@ -11,11 +11,11 @@ Our Multi-Active Satellite structures will contain:
 
 #### Primary Key (src_pk)
 A primary key (or surrogate key) which is usually a hashed representation of the natural key.
-For a Multi-Active Satellite, this should be the same as the corresponding Hub or Link PK, concatenated with the load timestamp.
+For a Multi-Active Satellite, this should be the same as the corresponding Hub or Link PK.
 
 #### Child Dependent Key(s) (src_cdk)
 The child dependent keys are a subset of the payload (below) that helps with identifying the different valid records 
-for each entity inside the Multi-Active Satellite. For example, a customer could have different valid phone number valid
+for each entity inside the Multi-Active Satellite. For example, a customer could have different phone numbers valid
 at the same time. The phone number attribute will be selected as a child dependent key that helps the natural key keep 
 records unique and identifiable. If the customer has only one phone number, but multiple extensions associated with that 
 phone number, then both the phone number, and the extension attribute will be considered a child dependent key. 
@@ -37,18 +37,22 @@ If a customer changes their name, then the record with their 'old' name should n
 longer have the most recent `EFFECTIVE_FROM` value. 
 
 #### Load Date/Timestamp (src_ldts)
-A load date or load date timestamp. This identifies when the record first gets loaded into the database.
+A load date or load date timestamp. This identifies when the record was first loaded into the database.
 
 #### Record Source (src_source)
 The source for the record. This can be a code which is assigned to a source name in an external lookup table, 
 or a string directly naming the source system.
 
+#### Extra Columns (src_extra_columns) - optional
+Any additional columns from the stage which you would like to carry into the Multi-Active Satellite, outside the payload. 
+This parameter is optional and isn't needed for this tutorial. [Read more](../macros/index.md#ma_sat)
+
 ### Load date vs. Effective From Date
-`LOAD_DATE` is the time the record is loaded into the database. `EFFECTIVE_FROM` is different, 
+`LOAD_DATETIME` is the time the record is loaded into the database. `EFFECTIVE_FROM` is different, 
 holding the business effectivity date of the record (i.e. when it actually happened in the real world) and will usually 
 hold a different value, especially if there is a batch processing delay between when a business event happens and the 
 record arriving in the database for load. Having both dates allows us to ask the questions 'what did we know when' 
-and 'what happened when' using the `LOAD_DATE` and `EFFECTIVE_FROM` date accordingly. 
+and 'what happened when' using the `LOAD_DATETIME` and `EFFECTIVE_FROM` date accordingly. 
 
 The `EFFECTIVE_FROM` field is **not** part of the Data Vault 2.0 standard, and as such it is an optional field, however,
 in our experience we have found it useful for processing and applying business rules in downstream Business Vault, for 
@@ -66,9 +70,8 @@ Create a new dbt model as before. We'll call this one `ma_sat_customer_detail`.
                           src_source=src_source, source_model=source_model) }}
     ```
 
-### Adding the metadata
-
-Let's look at the metadata we need to provide to the [ma_sat](../macros/index.md#ma_sat) macro.
+To create a Multi-Active Satellite model, we simply copy and paste the above template into a model named after the 
+Multi-Active Satellite we are creating. AutomateDV will generate a Multi-Active Satellite using parameters provided in the next steps.
 
 #### Materialisation
 
@@ -83,16 +86,16 @@ We provide the column names which we would like to select from the staging area 
 Using our [knowledge](#structure) of what columns we need in our `ma_sat_customer_detail` Multi-Active Satellite, we can identify columns in our
 staging layer which map to them:
 
-| Parameter    | Value                                             |
-|--------------|---------------------------------------------------|
-| source_model | v_stg_orders                                      |
-| src_pk       | CUSTOMER_HK                                       |
-| src_cdk      | CUSTOMER_PHONE                                    |
-| src_payload  | CUSTOMER_NAME                                     |
-| src_hashdiff | source_column: CUSTOMER_HASHDIFF, alias: HASHDIFF |
-| src_eff      | EFFECTIVE_FROM                                    |
-| src_ldts     | LOAD_DATETIME                                     |
-| src_source   | RECORD_SOURCE                                     |
+| Parameter    | Value                                                |
+|--------------|------------------------------------------------------|
+| source_model | stg_orders                                         |
+| src_pk       | CUSTOMER_HK                                          |
+| src_cdk      | CUSTOMER_PHONE                                       |
+| src_payload  | CUSTOMER_NAME                                        |
+| src_hashdiff | source_column: CUSTOMER_HASHDIFF<br/>alias: HASHDIFF |
+| src_eff      | EFFECTIVE_FROM                                       |
+| src_ldts     | LOAD_DATETIME                                        |
+| src_source   | RECORD_SOURCE                                        |
 
 When we provide the metadata above, our model should look like the following:
 
@@ -102,13 +105,15 @@ When we provide the metadata above, our model should look like the following:
     {{ config(materialized='incremental') }}
     
     {%- set yaml_metadata -%}
-    source_model: 'v_stg_orders'
+    source_model: 'stg_orders'
     src_pk: 'CUSTOMER_HK'
     src_cdk: 
       - 'CUSTOMER_PHONE'
     src_payload:
       - 'CUSTOMER_NAME'
-    src_hashdiff: 'HASHDIFF'
+    src_hashdiff: 
+      source_column: 'CUSTOMER_HASHDIFF'
+      alias: 'HASHDIFF'
     src_eff: 'EFFECTIVE_FROM'
     src_ldts: 'LOAD_DATETIME'
     src_source: 'RECORD_SOURCE'
@@ -135,15 +140,15 @@ With our model complete and our YAML written, we can run dbt to create our `ma_s
 
 `dbt run -s +ma_sat_customer_detail`
 
-The resulting Multi Active Satellite table will look like this:
+The resulting Multi-Active Satellite table will look like this:
 
-| CUSTOMER_HK | HASHDIFF  | CUSTOMER_NAME | CUSTOMER_PHONE  | EFFECTIVE_FROM | LOAD_DATETIME           | SOURCE |
-|-------------|-----------|---------------|-----------------|----------------|-------------------------|--------|
-| B8C37E...   | 3C5984... | Alice         | 17-214-233-1214 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1      |
-| B8C37E...   | A11VT9... | Alice         | 17-214-233-1224 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1      |
-| .           | .         | .             | .               | .              | .                       | 1      |
-| .           | .         | .             | .               | .              | .                       | 1      |
-| FED333...   | 7YT890... | Dom           | 17-214-233-1217 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1      |
-| FED333...   | D8CB1F... | Dom           | 17-214-233-1227 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1      |
+| CUSTOMER_HK | HASHDIFF  | CUSTOMER_NAME | CUSTOMER_PHONE  | EFFECTIVE_FROM | LOAD_DATETIME           | RECORD_SOURCE |
+|-------------|-----------|---------------|-----------------|----------------|-------------------------|---------------|
+| B8C37E...   | 3C5984... | Alice         | 17-214-233-1214 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1             |
+| B8C37E...   | 4E21A7... | Alice         | 17-214-233-1224 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1             |
+| .           | .         | .             | .               | .              | .                       | 1             |
+| .           | .         | .             | .               | .              | .                       | 1             |
+| FED333...   | 0B9F6C... | Dom           | 17-214-233-1217 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1             |
+| FED333...   | D8CB1F... | Dom           | 17-214-233-1227 | 1993-01-01     | 1993-01-01 00:00:00.000 | 1             |
 
 --8<-- "includes/abbreviations.md"

@@ -18,20 +18,39 @@ A Link does not have any temporal data; it declares that there is a relationship
 To solve this, we create an Effectivity Satellite from `LINK_A_B` called `EFF_SAT_A_B`. This contains information about 
 the status of `LINK_A_B`. Now we have two columns, `START_DATE` and `END_DATE`. When the Effectivity Satellite
 record is created, we set the `START_DATE` and leave the `END_DATE` empty, or in our case set it to the maximal date of
-`9999-31-12` to signify that the relationship will not expire - it is active, or 'open'.
+`9999-12-31` to signify that the relationship will not expire - it is active, or 'open'.
 
 Now imagine, the foreign key link in Table A changes for some reason, pointing to another record in Table B. 
 The foreign key column in the row changes to point to the new record and it no longer points to the old record. This
 gives us two important pieces of information: the new key and the fact that the old key is no longer valid.
 
-Perhaps we have a booking for a hotel room which has been cancelled, and we want to change the booking. 
+In our tutorial data, this could happen if an order was placed against the wrong customer account, and is later 
+corrected to point to the right customer.
 
 The load will create a new `EFF_SAT_A_B` record. The old record now needs to be end-dated so that we do not have 2 open
 Link records. Ideally, we should end-date the original Link relationship inside the same transaction to avoid 2 SQL queries
 and possible de-syncing. 
 
-In any Link there are two FK columns, one will change over time and the other will remain constant. The one that does not change
-is called the **driving key** and the one that does change is called the **driven key** (or secondary key).
+In a Link, some of the FK columns will remain constant over time and the others may change. The ones that do not change
+are called the **driving key** and the ones that do change are called the **driven key** (or secondary key).
+In a Link between two Hubs, like ours, that's one of each.
+
+#### Choosing the driving key
+
+An Effectivity Satellite allows each driving key to have only **one** open relationship at a time. 
+So, to choose the driving key, ask: _"which side of the relationship can only be linked to one record on the other side at a time?"_
+
+In our `link_customer_order` Link, a customer places many orders, but each order belongs to exactly one customer. 
+This makes `ORDER_HK` our driving key, and `CUSTOMER_HK` our secondary key:
+
+- A customer placing a new order is a **new** relationship. Their earlier orders are still theirs, so nothing should be end-dated.
+- An order moving to a different customer **replaces** a relationship. The old customer is no longer linked to 
+  that order, so the old relationship should be end-dated.
+
+!!! warning
+    If we chose `CUSTOMER_HK` as the driving key instead, each customer could only have one open order: 
+    every new order would end-date the customer's previous one. 
+    In a 1-M relationship, the driving key is the key on the 'many' side (here, the order).
 
 ### Structure
 
@@ -63,7 +82,7 @@ The start date (along with the end date) form the Effectivity Satellite payload,
 Link table. The start date is the start date of the relationship in the Link, which is being tracked by the 
 Effectivity Satellite. 
 
-It is important to note than whilst this is usually the same or initialised to the same source data
+It is important to note that whilst this is usually the same or initialised to the same source data
 as the `EFFECTIVE_FROM`, there can be divergence over time. The start date tracks the start date of the link, whilst
 `EFFECTIVE_FROM` tracks the date that the Effectivity Satellite recorded a change in the relationship in the Link. 
 
@@ -89,12 +108,16 @@ A load date or load date timestamp. This identifies when the record was first lo
 The source for the record. This can be a code which is assigned to a source name in an external lookup table, 
 or a string directly naming the source system.
 
+#### Extra Columns (src_extra_columns) - optional
+Any additional columns from the stage which you would like to carry into the Effectivity Satellite. 
+This parameter is optional and isn't needed for this tutorial. [Read more](../macros/index.md#eff_sat)
+
 ### Load date vs. Effective From Date
-`LOAD_DATE` is the time the record is loaded into the database. `EFFECTIVE_FROM` is different, 
+`LOAD_DATETIME` is the time the record is loaded into the database. `EFFECTIVE_FROM` is different, 
 holding the business effectivity date of the record (i.e. When it actually happened in the real world) and will usually 
 hold a different value, especially if there is a batch processing delay between when a business event happens and the 
 record arriving in the database for load. Having both dates allows us to ask the questions 'what did we know when' 
-and 'what happened when' using the `LOAD_DATE` and `EFFECTIVE_FROM` date accordingly. 
+and 'what happened when' using the `LOAD_DATETIME` and `EFFECTIVE_FROM` date accordingly. 
 
 The `EFFECTIVE_FROM` field is **not** part of the Data Vault 2.0 standard, and as such it is an optional field, however,
 in our experience we have found it useful for processing and applying business rules in downstream Business Vault, for 
@@ -102,9 +125,10 @@ use in presentation layers.
 
 ### Creating effectivity satellite models
 
-Create a new dbt model as before.
+Create a new dbt model as before. We'll call this one `eff_sat_customer_order`, as it tracks the 
+`link_customer_order` Link we created in the [Links tutorial](tut_links.md).
 
-=== "eff_sat_customer_nation.sql"
+=== "eff_sat_customer_order.sql"
 
     ```jinja
     {{ automate_dv.eff_sat(src_pk=src_pk, src_dfk=src_dfk, src_sfk=src_sfk,
@@ -124,42 +148,42 @@ The recommended materialisation for **Effectivity Satellites** is `incremental`,
 
 Let's look at the metadata we need to provide to the [eff_sat](../macros/index.md#eff_sat) macro. 
 
-See our [metadata reference](../metadata.md#effectivity-satellites) for more detail on how to provide metadata.
-
 We provide the column names which we would like to select from the staging area (`source_model`).
 
-Using our [knowledge](#structure) of what columns we need in our `eff_sat_customer_nation` Effectivity Satellite, we can identify columns in our
+Using our [knowledge](#structure) of what columns we need in our `eff_sat_customer_order` Effectivity Satellite, we can identify columns in our
 staging layer which map to them:
 
-| Parameter      | Value              |
-|----------------|--------------------|
-| source_model   | v_stg_orders       |
-| src_pk         | CUSTOMER_NATION_HK |
-| src_dfk        | CUSTOMER_HK        |
-| src_sfk        | NATION_HK          |
-| src_start_date | START_DATE         |
-| src_end_date   | END_DATE           |
-| src_eff        | EFFECTIVE_FROM     |
-| src_ldts       | LOAD_DATETIME      |
-| src_source     | RECORD_SOURCE      |
+| Parameter      | Value             |
+|----------------|-------------------|
+| source_model   | stg_orders      |
+| src_pk         | CUSTOMER_ORDER_HK |
+| src_dfk        | ORDER_HK          |
+| src_sfk        | CUSTOMER_HK       |
+| src_start_date | START_DATE        |
+| src_end_date   | END_DATE          |
+| src_eff        | EFFECTIVE_FROM    |
+| src_ldts       | LOAD_DATETIME     |
+| src_source     | RECORD_SOURCE     |
+
+`START_DATE` and `END_DATE` are the derived columns we added in the [staging tutorial](tut_staging.md#derived-columns).
 
 When we provide the metadata above, our model should look like the following:
 
-=== "eff_sat_customer_nation.sql"
+=== "eff_sat_customer_order.sql"
 
     ```jinja
     {{ config(materialized='incremental')  }}
     
-    {%- set source_model = "v_stg_orders" -%}
-    {%- set src_pk = "CUSTOMER_NATION_HK" -%}
-    {%- set src_dfk = "CUSTOMER_HK"       -%}
-    {%- set src_sfk = "NATION_HK"         -%}
-    {%- set src_start_date = "START_DATE" -%}
-    {%- set src_end_date = "END_DATE"     -%}
+    {%- set source_model = "stg_orders"   -%}
+    {%- set src_pk = "CUSTOMER_ORDER_HK"    -%}
+    {%- set src_dfk = "ORDER_HK"            -%}
+    {%- set src_sfk = "CUSTOMER_HK"         -%}
+    {%- set src_start_date = "START_DATE"   -%}
+    {%- set src_end_date = "END_DATE"       -%}
     
-    {%- set src_eff = "EFFECTIVE_FROM"    -%}
-    {%- set src_ldts = "LOAD_DATETIME"    -%}
-    {%- set src_source = "RECORD_SOURCE"  -%}
+    {%- set src_eff = "EFFECTIVE_FROM"      -%}
+    {%- set src_ldts = "LOAD_DATETIME"      -%}
+    {%- set src_source = "RECORD_SOURCE"    -%}
     
     {{ automate_dv.eff_sat(src_pk=src_pk, src_dfk=src_dfk, src_sfk=src_sfk,
                            src_start_date=src_start_date, 
@@ -169,20 +193,72 @@ When we provide the metadata above, our model should look like the following:
                            source_model=source_model) }}
     ```
 
+!!! Note
+    See our [metadata reference](../metadata.md#effectivity-satellites) for more detail on how to provide metadata to Effectivity Satellites.
+
 ### Running dbt
 
-With our metadata provided and our model complete, we can run dbt to create `eff_sat_customer_nation` 
+With our metadata provided and our model complete, we can run dbt to create `eff_sat_customer_order` 
 Effectivity Satellite, as follows:
 
-`dbt run -s +eff_sat_customer_nation`
+`dbt run -s +eff_sat_customer_order`
 
 The resulting Effectivity Satellite table will look like this:
 
-| CUSTOMER_NATION_HK | CUSTOMER_HK | NATION_HK | START_DATE              | END_DATE                | EFFECTIVE_FROM          | LOAD_DATETIME           | SOURCE |
-|--------------------|-------------|-----------|-------------------------|-------------------------|-------------------------|-------------------------|--------|
-| 3C5984...          | B8C37E...   | 79CBA1... | 1993-01-01 00:00:00.000 | 9999-31-12 00:00:00.000 | 1993-01-01 00:00:00.000 | 1993-01-01 00:00:00.000 | 1      |
-| .                  | .           | .         | .                       | .                       | .                       | .                       | 1      |
-| .                  | .           | .         | .                       | .                       | .                       | .                       | 1      |
-| D8CB1F...          | FED333...   | 8FAA77... | 1993-01-01 00:00:00.000 | 9999-31-12 00:00:00.000 | 1993-01-01 00:00:00.000 | 1993-01-01 00:00:00.000 | 1      |
+| CUSTOMER_ORDER_HK | ORDER_HK  | CUSTOMER_HK | START_DATE              | END_DATE                | EFFECTIVE_FROM          | LOAD_DATETIME           | RECORD_SOURCE |
+|-------------------|-----------|-------------|-------------------------|-------------------------|-------------------------|-------------------------|---------------|
+| 72A160...         | A43F2E... | B8C37E...   | 1993-01-01 00:00:00.000 | 9999-12-31 00:00:00.000 | 1993-01-01 00:00:00.000 | 1993-01-01 00:00:00.000 | 1             |
+| .                 | .         | .           | .                       | .                       | .                       | .                       | 1             |
+| .                 | .         | .           | .                       | .                       | .                       | .                       | 1             |
+| 1CE6A9...         | 5C1D9B... | FED333...   | 1993-01-01 00:00:00.000 | 9999-12-31 00:00:00.000 | 1993-01-01 00:00:00.000 | 1993-01-01 00:00:00.000 | 1             |
+
+### Auto end-dating
+
+So far, every record in our Effectivity Satellite is 'open'. If an order is moved to a different customer, the new 
+relationship is loaded, but nothing closes the old one: we would need end dates in our source data to do that.
+
+AutomateDV can do this for you. With auto end-dating enabled, when a driving key (here, the order) appears with a 
+new secondary key (the customer), the Effectivity Satellite also adds a record which closes the old relationship, 
+using the new record's `EFFECTIVE_FROM` as its `END_DATE`.
+
+For example, say order `1002` was placed against Alice's account on 1993-01-05, and on 1993-01-08 it was corrected 
+to Dom's account. After both loads, with auto end-dating enabled, our Effectivity Satellite would contain:
+
+| CUSTOMER_ORDER_HK | ORDER_HK  | CUSTOMER_HK       | START_DATE | END_DATE   | EFFECTIVE_FROM | LOAD_DATETIME |
+|-------------------|-----------|-------------------|------------|------------|----------------|---------------|
+| 4A7B20...         | 9D3E11... | B8C37E... (Alice) | 1993-01-05 | 9999-12-31 | 1993-01-05     | 1993-01-05    |
+| E61C93...         | 9D3E11... | FED333... (Dom)   | 1993-01-08 | 9999-12-31 | 1993-01-08     | 1993-01-08    |
+| 4A7B20...         | 9D3E11... | B8C37E... (Alice) | 1993-01-05 | 1993-01-08 | 1993-01-08     | 1993-01-08    |
+
+The second load opened the new relationship with Dom, and added the third record to close the old relationship with Alice. 
+Alice's other orders are not affected, as order `1002` is the driving key.
+
+!!! note
+    With auto end-dating enabled, AutomateDV sets the `START_DATE` of new relationships from `EFFECTIVE_FROM`, 
+    rather than from the `src_start_date` column in the stage.
+
+Auto end-dating is **disabled** by default. To enable it, add the `is_auto_end_dating` config to your model:
+
+=== "config level (compatible with dbt Core)"
+
+    ```jinja
+    {{ config(materialized='incremental', is_auto_end_dating=true) }}
+    ```
+
+=== "meta level (compatible with dbt Core and Fusion)"
+
+    ```jinja
+    {{ config(materialized='incremental', meta={'is_auto_end_dating': true}) }}
+    ```
+
+!!! warning
+    Auto end-dating is safe for 1-1 and 1-M relationships like ours, where each order belongs to one customer at a time. 
+    For M-M relationships, end dates cannot be inferred, so leave it disabled and provide end dates from your source data instead.
+
+!!! tip "Planning to build Bridge tables?"
+    [Bridge tables](tut_bridges.md) need to know when relationships ended. If your source data doesn't provide end dates, 
+    we strongly recommend enabling auto end-dating on the Effectivity Satellites your Bridges use.
+
+[Read more](../macros/index.md#auto-end-dating) about auto end-dating.
 
 --8<-- "includes/abbreviations.md"
