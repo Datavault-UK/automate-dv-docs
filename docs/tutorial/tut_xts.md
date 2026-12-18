@@ -60,8 +60,8 @@ staging layer which map to them:
 | source_model  | v_stg_customer                                                  |
 | src_pk        | CUSTOMER_HK                                                     |
 | src_satellite | {"SATELLITE_CUSTOMER":                                          |
-|               | &emsp;&emsp;{"sat_name": "SATELLITE_NAME": "SAT_SAP_CUSTOMER"}, |
-|               | &emsp;&emsp;{"hashdiff": "HASHDIFF": "CUSTOMER_HASHDIFF"}       |
+|               | &emsp;&emsp;{"sat_name": {"SATELLITE_NAME": "SAT_SAP_CUSTOMER"}, |
+|               | &emsp;&emsp;&nbsp;"hashdiff": {"HASHDIFF": "CUSTOMER_HASHDIFF"}} |
 |               | }                                                               |
 | src_ldts      | LOAD_DATETIME                                                   |
 | src_source    | RECORD_SOURCE                                                   |

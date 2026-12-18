@@ -988,8 +988,6 @@ This section covers global variables ([var](https://docs.getdbt.com/docs/build/p
 
 === "apply_source_filter (config)"
 
-    !!! tip "Added in v0.10.1"
-
     This config option adds a WHERE clause (in incremental mode) using an additional CTE in the SQL code to filter the `source_model`'s data
 
     This ensures that records in the source data are filtered so that only records with `src_ldts` after the MAX ldts in the existing Satellite
